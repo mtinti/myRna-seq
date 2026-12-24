@@ -5,8 +5,9 @@
 # output with head, such as `bowtie2 --version | head -n 1 >> {log}`, can then fail the rule.
 # head ends after the first line. When the tool writes again after that, it gets the signal
 # SIGPIPE, the pipe returns exit code 141 (128 plus signal number 13), and the rule stops.
-# A wrapper script around the tool can report the signal with another exit code, so the
-# test counts every non-zero exit code as a failure.
+# A wrapper script around the tool can report the signal with another exit code. Where the
+# signal is ignored, as on a GitHub Actions runner, the tool gets a write error instead and
+# ends with exit code 1. So the test counts every non-zero exit code as a failure.
 # A reader that takes all lines, such as `sed -n 1p`, cannot cause this.
 #
 # The test takes the version lines from the rule files and runs each one the way Snakemake
@@ -98,10 +99,10 @@ echo "Calls for each line: $runs"
 # Without this check, a machine on which the stand-in cannot show the defect would pass
 # every line, the faulty form included.
 run_many "$work/bin_standin:$PATH" "$first_tool --version | head -n 1 >> $work/control.log"
-if [[ $n_141 -gt 0 ]]; then
-    report PASS "The stand-in tool shows the defect: a line that cuts with head returned exit code 141 in $n_141 of $runs calls."
+if [[ $n_fail -gt 0 ]]; then
+    report PASS "The stand-in tool shows the defect: a line that cuts with head failed in $n_fail of $runs calls (exit code 141 in $n_141 calls, exit codes seen: $codes)."
 else
-    report FAIL "The stand-in tool does not show the defect on this machine: a line that cuts with head never returned exit code 141 in $runs calls. The checks below prove nothing here."
+    report FAIL "The stand-in tool does not show the defect on this machine: a line that cuts with head returned exit code 0 in all $runs calls. The checks below prove nothing here."
 fi
 
 # --- Checks 2 to 5, for each version line of the workflow ----------------------------------
