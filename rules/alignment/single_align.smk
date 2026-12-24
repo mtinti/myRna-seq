@@ -88,10 +88,13 @@ rule align_single_end:
         fi
         
         # Verify bowtie2 and samtools versions
+        # sed reads every line of the version output. head -n 1 ends after the first line.
+        # A tool that writes again after that is stopped by the signal SIGPIPE, and the
+        # rule fails.
         echo "Bowtie2 version:" >> {log}
-        bowtie2 --version | head -n 1 >> {log}
+        bowtie2 --version | sed -n 1p >> {log}
         echo "Samtools version:" >> {log}
-        samtools --version | head -n 1 >> {log}
+        samtools --version | sed -n 1p >> {log}
         
         # Check if output file already exists and has content
         if [[ -s {output.bam} && -s {output.bai} ]]; then

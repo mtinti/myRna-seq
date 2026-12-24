@@ -9,6 +9,9 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
+      - name: Test that the version lines of the rules do not fail while the tool is still writing
+        run: bash tests/test_version_line/test_version_line.sh
+
       - name: Setup Python for FTP server
         uses: actions/setup-python@v4
         with:
