@@ -260,6 +260,30 @@ def get_featurecounts_flag(run_tag):
     else:
         return get_processing_path(f"{run_tag}/featurecounts_single_complete.flag")
 
+def get_strand_option():
+    """Return the strand option for featureCounts, or nothing for unstranded counting.
+
+    Unstranded counting is the default of featureCounts. Leaving the option out keeps the
+    command, and with it the first line of the count table, as it was before the
+    strandedness setting existed.
+    """
+    strandedness = config["strandedness"]
+    if strandedness == 0:
+        return ""
+    return f" -s {strandedness}"
+
+def get_count_kind(run_tag):
+    """Return 'paired' or 'single', as the count tables of a run tag are named"""
+    if is_paired_end(run_tag):
+        return "paired"
+    return "single"
+
+def get_strand_check_summary(run_tag):
+    """Return the strand summary of a run tag in a list, or an empty list when strand_check is off"""
+    if not config["strand_check"]:
+        return []
+    return [get_processing_path(f"{run_tag}/strand/strand_summary.tsv")]
+
 def get_rpkm_flag(run_tag):
     """Get the appropriate RPKM flag based on run tag type"""
     if is_paired_end(run_tag):

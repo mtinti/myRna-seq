@@ -14,6 +14,7 @@ from sample_utils import (
     copy_reference_files,
     load_samples,
     validate_reference_inputs,
+    validate_strand_settings,
     is_sample_completed
 )
 
@@ -84,6 +85,14 @@ for key, value in config.items():
 try:
     validate_reference_inputs(config)
 except (FileNotFoundError, ValueError) as e:
+    print(e)
+    sys.exit(1)  # Exit with an error code
+
+# Validate the strand settings. Config files written before these keys existed keep
+# working: a missing key means unstranded counting and no strand check.
+try:
+    validate_strand_settings(config)
+except ValueError as e:
     print(e)
     sys.exit(1)  # Exit with an error code
 
@@ -271,6 +280,10 @@ conditional_modules = [
     ("rules/counting/paired_counts.smk", HAS_PAIRED_EFFECTIVE),
     ("rules/counting/single_counts.smk", HAS_SINGLE_OR_NANO_EFFECTIVE),
     ("rules/counting/rpkm.smk", HAS_PAIRED_EFFECTIVE or HAS_SINGLE_OR_NANO_EFFECTIVE),
+    (
+        "rules/counting/strand_check.smk",
+        config["strand_check"] and (HAS_PAIRED_EFFECTIVE or HAS_SINGLE_OR_NANO_EFFECTIVE),
+    ),
 ]
 
 for module, should_include in conditional_modules:

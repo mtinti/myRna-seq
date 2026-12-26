@@ -12,7 +12,9 @@ rule merge_benchmarks:
         # Depend on the completion of previous steps
         qc_complete = lambda wildcards: get_qc_flag(wildcards.run_tag),
         coverage_complete = lambda wildcards: get_coverage_flag(wildcards.run_tag),
-        featurecounts_complete = lambda wildcards: get_featurecounts_flag(wildcards.run_tag)
+        featurecounts_complete = lambda wildcards: get_featurecounts_flag(wildcards.run_tag),
+        # With strand_check on, wait for the strand check so that its benchmarks are merged too
+        strand_check_complete = lambda wildcards: get_strand_check_summary(wildcards.run_tag)
     output:
         merged = get_processing_path("{run_tag}/benchmarks/merged_benchmarks.txt")
     log:

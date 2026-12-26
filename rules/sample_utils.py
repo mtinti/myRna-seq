@@ -277,6 +277,43 @@ def load_samples(config):
         print("Creating empty DataFrame as fallback")
         return pd.DataFrame(columns=['read_type', 'source_type', 'file_path_1', 'file_path_2']).set_index(pd.Index([])), {}, [], []
 
+def validate_strand_settings(config):
+    """Check the strandedness and strand_check settings and store them as an int and a bool.
+
+    A missing key takes its default: strandedness 0 (unstranded) and strand_check False.
+    """
+    strandedness = config.get("strandedness", 0)
+    # bool is a subclass of int in Python, so True would pass as 1 without this test.
+    if isinstance(strandedness, bool):
+        valid = False
+    elif isinstance(strandedness, int):
+        valid = strandedness in (0, 1, 2)
+    elif isinstance(strandedness, str):
+        valid = strandedness.strip() in ("0", "1", "2")
+    else:
+        valid = False
+    if not valid:
+        raise ValueError(
+            f"ERROR: Cannot count reads with strandedness set to {strandedness!r}. "
+            "The workflow passes this value to the -s option of featureCounts. "
+            "Set strandedness to 0 (unstranded), 1 (the read, or the first read of a pair, "
+            "is on the strand of the transcript) or 2 (it is on the opposite strand, as in "
+            "dUTP libraries)."
+        )
+    config["strandedness"] = int(strandedness)
+
+    strand_check = config.get("strand_check", False)
+    if isinstance(strand_check, str) and strand_check.strip().lower() in ("true", "false"):
+        strand_check = strand_check.strip().lower() == "true"
+    if not isinstance(strand_check, bool):
+        raise ValueError(
+            f"ERROR: Cannot read strand_check set to {strand_check!r}. "
+            "Set strand_check to true (also count with -s 1 and with -s 2 and write a "
+            "strand summary) or to false."
+        )
+    config["strand_check"] = strand_check
+
+
 def validate_reference_inputs(config):
     """Validate that the reference FASTA and annotation files exist."""
     fasta_path = os.path.expanduser(config["reference_fasta"])
@@ -422,6 +459,12 @@ def is_sample_completed(config, sample, samples_df):
                 os.path.exists(unique_bw)
             )
         
+        # With strand_check on, a sample is complete only when its strand summary exists.
+        # Otherwise a sample that was counted before the check was turned on would be skipped.
+        if config.get("strand_check", False):
+            strand_summary = os.path.join(config['results_dir'], effective_name, "strand", "strand_summary.tsv")
+            final_results_exist = final_results_exist and os.path.exists(strand_summary)
+
         return final_results_exist
     except Exception as e:
         print(f"Error checking if sample {sample} is completed: {str(e)}")

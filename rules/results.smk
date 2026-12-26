@@ -16,7 +16,9 @@ rule copy_results:
         featurecounts_complete = lambda wildcards: get_featurecounts_flag(wildcards.run_tag),
         rpkm_complete = lambda wildcards: get_rpkm_flag(wildcards.run_tag),
         coverage_complete = lambda wildcards: get_coverage_flag(wildcards.run_tag),
-        benchmark_summary = get_processing_path("{run_tag}/benchmarks_summary.txt")
+        benchmark_summary = get_processing_path("{run_tag}/benchmarks_summary.txt"),
+        # Strand summary of the run tag, only when strand_check is on
+        strand_check_complete = lambda wildcards: get_strand_check_summary(wildcards.run_tag)
     output:
         # Flag in results directory (won't be cleaned up)
         complete = get_results_path("{run_tag}/copy_complete.txt")
@@ -37,6 +39,8 @@ rule copy_results:
         benchmark_dir = get_processing_path("{run_tag}/benchmarks"),
         # Logs directory
         logs_dir = get_processing_path("{run_tag}/logs"),
+        # Strand check directory
+        strand_dir = get_processing_path("{run_tag}/strand"),
         # Original samples in this run tag (for run tags)
         original_samples = lambda wildcards: RUN_TAG_SAMPLES.get(wildcards.run_tag, [wildcards.run_tag]),
         # Target directories
@@ -44,6 +48,11 @@ rule copy_results:
         results_qc_dir = get_results_path("{run_tag}/qc"),
         results_benchmark_dir = get_results_path("{run_tag}/benchmarks"),
         results_logs_dir = get_results_path("{run_tag}/logs"),
+        results_strand_dir = get_results_path("{run_tag}/strand"),
+
+        # Strand settings used for counting
+        strandedness = config["strandedness"],
+        strand_check = str(config["strand_check"]).lower(),
         
         # Config options for copying - convert to lowercase for consistency
         copy_bam = str(config.get("copy_bam", False)).lower(),
@@ -98,6 +107,13 @@ rule copy_results:
         # Copy RPKM files
         echo "Copying RPKM files" >> {log}
         cp {params.proc_dir}/{wildcards.run_tag}_rpkm_*.txt {params.results_sample_dir}/ 2>> {log}
+
+        # Copy the tables and the summary of the strand check if configured
+        if [ "{params.strand_check}" = "true" ]; then
+            echo "Copying strand check directory" >> {log}
+            mkdir -p {params.results_strand_dir}
+            cp {params.strand_dir}/* {params.results_strand_dir}/ 2>> {log}
+        fi
         
         # Copy benchmark summary file
         echo "Copying benchmark summary" >> {log}
@@ -182,12 +198,20 @@ rule copy_results:
             echo "----------------------------------------" >> {output.complete}
         fi
         
+        # Record how the reads were counted
+        echo "Strandedness used for counting (-s of featureCounts): {params.strandedness}" >> {output.complete}
+        echo "----------------------------------------" >> {output.complete}
+
         echo "Copied:" >> {output.complete}
         echo "- QC results" >> {output.complete}
         echo "- Coverage tracks (bigWig)" >> {output.complete}
         echo "- Feature counts" >> {output.complete}
         echo "- RPKM values" >> {output.complete}
         echo "- Benchmark summary" >> {output.complete}
+
+        if [ "{params.strand_check}" = "true" ]; then
+            echo "- Strand check tables and summary" >> {output.complete}
+        fi
         
         if [ "{params.copy_bam}" = "true" ]; then
             echo "- BAM file and index" >> {output.complete}
@@ -354,6 +378,8 @@ rule copy_results_all:
         num_run_tags = len(EFFECTIVE_SAMPLES_TO_PROCESS),
         copy_fastq = config.get("copy_fastq", False),
         copy_bam = config.get("copy_bam", False),
+        strandedness = config["strandedness"],
+        strand_check = config["strand_check"],
         cleanup_processing = str(config.get("cleanup_processing", False)).lower(),
         reference_dir = get_processing_path("reference"),
         gtf_file = config["processing_gtf_file"],
@@ -375,6 +401,8 @@ rule copy_results_all:
         echo "- Copy FASTQ files: {params.copy_fastq}" >> {output.project_complete}
         echo "- Copy BAM files: {params.copy_bam}" >> {output.project_complete}
         echo "- Cleanup processing: {params.cleanup_processing}" >> {output.project_complete}
+        echo "- Strandedness (-s of featureCounts): {params.strandedness}" >> {output.project_complete}
+        echo "- Strand check: {params.strand_check}" >> {output.project_complete}
         
         # Write to log
         echo "Completed copying all results" > {log}
