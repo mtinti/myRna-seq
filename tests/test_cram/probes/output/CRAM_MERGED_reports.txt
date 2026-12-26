@@ -1,0 +1,218 @@
+== CRAM_MERGED, original. Exit code 0
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, unchanged. Exit code 0
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, truncated. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/truncated/CRAM_MERGED.cram failed its checks: file_end, index, read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/truncated/cram_check.failed.tsv.
+check	result	detail
+file_end	fail	samtools quickcheck refuses the file. tests/test_cram/test_out/probes/checks/CRAM_MERGED/truncated/CRAM_MERGED.cram was missing EOF block when one should be present. 
+index	fail	records on cram_chr2, read through the index: CRAM not readable, BAM 24
+read_count	fail	records: CRAM not readable, BAM 80. Reads: CRAM not readable, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [not readable ([checksum] Failed to process data )]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [not readable ([checksum] Failed to process data )]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM not readable (samtools view: error reading file "tests/test_cram/test_out/probes/checks/CRAM_MERGED/truncated/CRAM_MERGED.cram" )
+
+== CRAM_MERGED, read_removed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/read_removed/CRAM_MERGED.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/read_removed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	fail	records: CRAM 79, BAM 80. Reads: CRAM 79, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [79 513085a0 2beeda09 5bdf2391]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [79 38830133 68f75346 17c4ada6 776000c4 5ef17d19 7f36708a 37795666 6f3a73bd]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 89668deb64afde0710a46ff7052c589b
+
+== CRAM_MERGED, unplaced_read_removed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/unplaced_read_removed/CRAM_MERGED.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/unplaced_read_removed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	fail	records: CRAM 79, BAM 80. Reads: CRAM 79, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [79 243d4519 7085b016 15c86014]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [79 318807a7 63c0ecfd 5cbea801 420ae8f8 41eb19a6 5fe554f6 57e2644f 34d11351]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 68e0e2d890ffd8eb2b7ece55f594756e
+
+== CRAM_MERGED, unplaced_reads_removed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/unplaced_reads_removed/CRAM_MERGED.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/unplaced_reads_removed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	fail	records: CRAM 70, BAM 80. Reads: CRAM 70, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [70 22f6ac89 109382b8 5d9d6d3c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [70 9058b69 68aafe8c 5c10649e 1d3ae945 569b32b1 4334f22c 47bda836 594adfd]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 579e17d19c47b3a406b021131e94f15d
+
+== CRAM_MERGED, base_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/base_changed/CRAM_MERGED.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/base_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 362f1e87 5dfaee44 725bdb30]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 515f0c35 41ab2d4d 6f42a392 725f6e20 62c1f0fa 49880db3 472da7c2 8fc4c94]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, quality_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/quality_changed/CRAM_MERGED.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/quality_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 7e1f5d1e]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 4b5030a2 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, name_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/name_changed/CRAM_MERGED.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/name_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 194d618d 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 1fba13d9 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 69880c35]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 2a1339d73ca8a3ab600e03533b31db9b
+
+== CRAM_MERGED, strand_flag_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/strand_flag_changed/CRAM_MERGED.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/strand_flag_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 26876bed 4d955809 4a8b00c5]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 618e8134 6180edda 990cc34 91fb095 7165b86c 707bded3 4f6f8bea 2f0de960]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 966fcb11348d0928b7e312e28dd08989
+
+== CRAM_MERGED, other_reference. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/other_reference/CRAM_MERGED.cram failed its checks: read_content, reference, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/other_reference/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [not readable ([E::cram_decode_slice] [E::cram_decode_slice] MD5 checksum reference mismatch at cram_chr2:28-2620MD5 checksum reference mismatch at cram_chr1:142-3490 [E::cram_decode_slice] CRAM  : a81909495cadfa19dbaa4af6a5768b31 [E::cram_decode_slice]  [E::cram_decode_slice] CRAM  : 5f6625b740c8b7d9ce14c022845f5)]
+reference	fail	the CRAM header names 2 sequences, /work/myRna-seq/tests/test_cram/genome/cram_genome.fa holds 2. 4 lines of name, length and md5 sum differ
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [not readable ([E::cram_decode_slice] [E::cram_decode_slice] MD5 checksum reference mismatch at cram_chr2:28-2620MD5 checksum reference mismatch at cram_chr1:142-3490  [E::cram_decode_slice] CRAM  : a81909495cadfa19dbaa4af6a5768b31 [E::cram_decode_slice] Ref   : 8330d74f905ed0a5150b87c95a432264 [E::cram_decode_sli)]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM not readable ([E::cram_decode_slice] [E::cram_decode_slice] MD5 checksum reference mismatch at cram_chr2:28-2620MD5 checksum reference mismatch at cram_chr1:142-3490 [E::cram_decode_slice]  [E::cram_decode_slice] CRAM  : 5f6625b740c8b7d9ce14c022845f54c4 [E::cram_decode_slice] Ref   : 077ee1fe4267626b85959b85c2c1b)
+
+== CRAM_MERGED, alignment_moved. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/alignment_moved/CRAM_MERGED.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/alignment_moved/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6594d616 ef3a413 5e0b3bc6 55dcb3c9]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, cigar_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/cigar_changed/CRAM_MERGED.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/cigar_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 48193b8e 137010b3 5e0b3bc6 6013a77d]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, mapping_quality_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/mapping_quality_changed/CRAM_MERGED.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/mapping_quality_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c 7b509e60 5e0b3bc6 2a9c45b4]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, duplicate_flag_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/duplicate_flag_changed/CRAM_MERGED.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/duplicate_flag_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 5f4ad5b4b3fb05c89b4e21461b6b431b
+
+== CRAM_MERGED, quality_fail_flag_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/quality_fail_flag_changed/CRAM_MERGED.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/quality_fail_flag_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM d1c647fb04aeaf53ffb4cdbf113c02fe
+
+== CRAM_MERGED, read_made_secondary. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/read_made_secondary/CRAM_MERGED.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/read_made_secondary/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	fail	records: CRAM 80, BAM 80. Reads: CRAM 79, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [79 513085a0 2beeda09 5bdf2391]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 03188399d18f4a8095f1364d00a4e56e
+
+== CRAM_MERGED, read_made_supplementary. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/read_made_supplementary/CRAM_MERGED.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/read_made_supplementary/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	fail	records: CRAM 80, BAM 80. Reads: CRAM 79, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [79 513085a0 2beeda09 5bdf2391]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM c72eb3f85ef37a0ff06867784cfd2823
+
+== CRAM_MERGED, tag_changed. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/tag_changed/CRAM_MERGED.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/tag_changed/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 69df5c9b 6434075c ef3a413 5e0b3bc6 514c835b]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, missing_index. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/missing_index/CRAM_MERGED.cram failed its checks: index. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/missing_index/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	fail	the index tests/test_cram/test_out/probes/checks/CRAM_MERGED/missing_index/CRAM_MERGED.cram.crai is missing or empty
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, index_of_another_file. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/index_of_another_file/CRAM_MERGED.cram failed its checks: index. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/index_of_another_file/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	fail	records on cram_chr2, read through the index: CRAM 0, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 193962be 64e76ac8 772b445c]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM fe930350933a21ac6b44887325b6c1aa
+
+== CRAM_MERGED, mate_flags_exchanged. Exit code 1
+The CRAM file tests/test_cram/test_out/probes/checks/CRAM_MERGED/mate_flags_exchanged/CRAM_MERGED.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/CRAM_MERGED/CRAM_MERGED.picard.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_MERGED/mate_flags_exchanged/cram_check.failed.tsv.
+check	result	detail
+file_end	pass	the CRAM has its header and its end-of-file marker
+index	pass	records on cram_chr2, read through the index: CRAM 24, BAM 24
+read_count	pass	records: CRAM 80, BAM 80. Reads: CRAM 80, FASTQ 80
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [80 193962be 64e76ac8 772b445c], CRAM [80 7bac2e7c 33c2a219 78e8aa89]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [80 68e8f136 3ccab95e 6dc2e012 592c5345 6434075c ef3a413 5e0b3bc6 3e5a0c75], CRAM [80 4c5db2a6 12aae1d5 7e804c6 131516cb 50191072 c3943e9 146ee9ab 1ce6d167]. md5 sum of the names and flags of all records in file order: BAM fe930350933a21ac6b44887325b6c1aa, CRAM 8bb65f4a690acad9944c947f8f5db894
+

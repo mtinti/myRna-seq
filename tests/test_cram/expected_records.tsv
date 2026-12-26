@@ -1,0 +1,5 @@
+run_tag	reads_in_the_input	reads_removed_by_fastp	reads	placed_reads	reads_without_place	secondary_records	supplementary_records	records	md5_of_the_sorted_reads
+CRAM_SINGLE	125	3	122	114	8	0	0	122	91460e7cb7017128163c8f890cc2dbea
+CRAM_PAIRED	250	6	244	224	20	0	0	244	a1ffc6f27a5fc559695f6d688676c13d
+CRAM_NANOPORE	130	0	130	122	8	10	5	145	69b0b4b307b044c4291c5293eeb44cdd
+CRAM_MERGED	84	4	80	70	10	0	0	80	e7e46f7b3274428daeff4f75479d3aba

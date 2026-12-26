@@ -1,0 +1,15 @@
+== workflow probe changed_cram_with_the_old_report on CRAM_PAIRED
+exit code of snakemake: 1
+lines of the output of snakemake that hold ERROR or the failed checks:
+The CRAM file tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/cram/CRAM_PAIRED.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam is kept. See tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/cram/cram_check.failed.tsv.
+BAM files of CRAM_PAIRED before the run:
+tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+BAM files of CRAM_PAIRED after the run:
+tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+results of CRAM_PAIRED after the run:
+(no folder)
+verdict: as expected

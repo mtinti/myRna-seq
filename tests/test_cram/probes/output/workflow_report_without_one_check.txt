@@ -1,0 +1,23 @@
+== workflow probe report_without_one_check on CRAM_PAIRED
+exit code of snakemake: 1
+lines of the output of snakemake that hold ERROR or the failed checks:
+ERROR: The report tests/test_cram/test_out/probes/workflow/report_without_one_check/processing/CRAM_PAIRED/cram/cram_check.tsv does not say pass for the check alignments. Nothing was removed.
+BAM files of CRAM_PAIRED before the run:
+tests/test_cram/test_out/probes/workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+tests/test_cram/test_out/probes/workflow/report_without_one_check/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+tests/test_cram/test_out/probes/workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+BAM files of CRAM_PAIRED after the run:
+tests/test_cram/test_out/probes/workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+tests/test_cram/test_out/probes/workflow/report_without_one_check/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+tests/test_cram/test_out/probes/workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+results of CRAM_PAIRED after the run:
+CRAM_PAIRED_all.bw
+CRAM_PAIRED_counts_paired_all.txt
+CRAM_PAIRED_counts_paired_unique.txt
+CRAM_PAIRED_rpkm_paired_all.txt
+CRAM_PAIRED_rpkm_paired_unique.txt
+CRAM_PAIRED_unique.bw
+logs
+merged_benchmarks.txt
+qc
+verdict: as expected

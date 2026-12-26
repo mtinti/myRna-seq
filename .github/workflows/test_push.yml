@@ -90,6 +90,22 @@ jobs:
             cores_align=2 cores_coverage=2 cores_fastp=2 cores_featurecounts=2 \
             cores_flagstat=2 cores_nanopore_align=2 max_cores=2
 
+          echo "Checking the setting write_cram..."
+          python tests/test_cram/test_cram_settings.py
+
+          echo "Running dry-run of the CRAM test..."
+          snakemake --cores 4 --use-conda --dry-run --config \
+            processing_dir="tests/test_cram/test_out/processing" \
+            results_dir="tests/test_cram/test_out/results" \
+            benchmark_dir="tests/test_cram/test_out/benchmarks" \
+            reference_fasta="tests/test_cram/genome/cram_genome.fa" \
+            gtf_file="tests/test_cram/genome/cram_annotation.gtf" \
+            samples_csv="tests/test_cram/samples_cram.csv" \
+            write_cram='True' \
+            cleanup_processing='True' \
+            cores_align=2 cores_coverage=2 cores_fastp=2 cores_featurecounts=2 \
+            cores_flagstat=2 cores_nanopore_align=2 max_cores=2
+
 
       - name: Stop FTP server
         if: always()

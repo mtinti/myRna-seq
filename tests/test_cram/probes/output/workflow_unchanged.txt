@@ -1,0 +1,25 @@
+== workflow probe unchanged on CRAM_PAIRED
+exit code of snakemake: 0
+lines of the output of snakemake that hold ERROR or the failed checks:
+BAM files of CRAM_PAIRED before the run:
+tests/test_cram/test_out/probes/workflow/unchanged/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+tests/test_cram/test_out/probes/workflow/unchanged/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+tests/test_cram/test_out/probes/workflow/unchanged/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+BAM files of CRAM_PAIRED after the run:
+
+results of CRAM_PAIRED after the run:
+CRAM_PAIRED.cram
+CRAM_PAIRED.cram.crai
+CRAM_PAIRED.cram.md5
+CRAM_PAIRED_all.bw
+CRAM_PAIRED_counts_paired_all.txt
+CRAM_PAIRED_counts_paired_unique.txt
+CRAM_PAIRED_rpkm_paired_all.txt
+CRAM_PAIRED_rpkm_paired_unique.txt
+CRAM_PAIRED_unique.bw
+copy_complete.txt
+cram_check.tsv
+logs
+merged_benchmarks.txt
+qc
+verdict: as expected

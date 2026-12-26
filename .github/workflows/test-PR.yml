@@ -109,6 +109,15 @@ jobs:
           echo "Running the strand test with strandedness 0, 1 and 2..."
           bash tests/test_strand/run_strand_test.sh --use-conda
 
+      - name: Test that write_cram writes a CRAM file with the reads and the alignments of the BAM file on synthetic data
+        shell: bash -l {0}
+        run: |
+          source "${HOME}/conda/etc/profile.d/conda.sh"
+          conda activate snakemake
+
+          echo "Running the CRAM test with write_cram off and on..."
+          bash tests/test_cram/run_cram_test.sh --use-conda
+
       - name: Stop FTP server
         if: always()
         run: |
