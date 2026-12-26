@@ -163,7 +163,8 @@ on a file that samtools cannot read.
 Three of these probes found gaps in `samtools checksum` (versions 1.22 and 1.23). Its sums
 do not change when the template length changes, or when one of the flags "secondary",
 "fails quality checks", "duplicate" or "supplementary" changes. The release notes of
-samtools 1.24 say that the option for the mate fields gave wrong sums before. The check
+samtools 1.25 say that the option for the mate fields gave wrong sums before version
+1.24. The check
 `alignments` therefore also compares the md5 sum of the first nine fields of every record:
 name, flag, sequence name, position, mapping quality, CIGAR, and sequence name, position
 and template length of the mate.
