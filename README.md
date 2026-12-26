@@ -218,6 +218,22 @@ Expected output from the test dataset:
 | gene2 | 8
 | gene3 | 2
 
+### Strand test
+
+A second test dataset checks the `strandedness` and `strand_check` settings. It has genes
+on both strands, two genes that overlap on opposite strands and two that touch, and reads
+whose strand of origin is known. Five samples cover paired-end, single-end and nanopore
+reads. The script runs the whole pipeline three times, with `strandedness` 0, 1 and 2,
+and compares every count table with `tests/test_strand/expected_counts.tsv`:
+
+```bash
+bash tests/test_strand/run_strand_test.sh --use-conda
+```
+
+The script passes its arguments on to Snakemake. It ends with `Strand test: passed` and
+exit code 0, or with `Strand test: FAILED` and exit code 1. See
+`tests/test_strand/README.md` for the design of the data and the expected counts.
+
 ## Sample CSV Format
 
 Your `samples.csv` file should include these columns:
@@ -305,6 +321,10 @@ cores_fastp: 8
 cores_default: 1
 feature_type: "CDS"
 
+# Strand of the library (see "Strand of the Library" below)
+strandedness: 0        # 0 unstranded, 1 read on the strand of the transcript, 2 opposite strand
+strand_check: false    # true: also count with -s 1 and -s 2 and write a strand summary
+
 # Nanopore-specific settings
 nanopore_preset: "map-ont"        # Minimap2 preset
 cores_nanopore_align: 8           # CPU cores for nanopore alignment
@@ -340,6 +360,64 @@ max_resources:
   network: 3    # Maximum concurrent FTP downloads
   io: 1000      # Maximum concurrent IO operations
 ```
+
+### Strand of the Library
+
+Two settings control how featureCounts uses the strand of a read. Both are optional. A
+config file without them gives unstranded counts and the same output as before these
+settings existed.
+
+**`strandedness`** goes to the `-s` option of featureCounts in every count: paired-end,
+single-end and nanopore, all reads and unique reads.
+
+| Value | Meaning | Typical library |
+|-------|---------|-----------------|
+| `0` | Unstranded (default). A read counts for a gene on either strand. | Unstranded kits |
+| `1` | The read, or the first read of a pair, is on the strand of the transcript. | Ligation-based stranded kits, nanopore direct RNA |
+| `2` | The read, or the first read of a pair, is on the opposite strand. | dUTP-based stranded kits |
+
+For a pair, featureCounts takes the strand of the first read as the strand of the pair.
+Any other value stops the workflow at the start. The RPKM tables are made from the count
+tables, so they follow the same setting. The coverage tracks do not use it.
+
+Each result records the value: `copy_complete.txt` of a sample has the line
+`Strandedness used for counting (-s of featureCounts)`, and `copy_complete_all.txt` lists
+both settings. With `1` or `2` the first line of each count table also shows `-s` in the
+featureCounts command.
+
+**`strand_check`** finds the strand of a library from the data. Set it to `true` when the
+archive record or the lab notes do not say how the library was made. The workflow then
+counts all reads two more times, with `-s 1` and with `-s 2`, and adds a `strand` folder
+to the results of each sample:
+
+```
+results/{sample_or_run_tag}/strand/
+├── {sample}_counts_*_all_s1.txt           # Feature counts with -s 1
+├── {sample}_counts_*_all_s1.txt.summary   # featureCounts summary of that table
+├── {sample}_counts_*_all_s2.txt           # Feature counts with -s 2
+├── {sample}_counts_*_all_s2.txt.summary
+└── strand_summary.tsv                     # Assigned reads each way, share, call
+```
+
+`strand_summary.tsv` has one line with four columns: the reads assigned with `-s 1`
+(`assigned_first_read_sense`), the reads assigned with `-s 2`
+(`assigned_first_read_antisense`), the share assigned with `-s 2` (`share_antisense`),
+and a call.
+
+| Share assigned with `-s 2` | Call | `strandedness` to use |
+|----------------------------|------|-----------------------|
+| 0.1 or less | `stranded, first read sense` | `1` |
+| 0.4 to 0.6 | `unstranded` | `0` |
+| 0.9 or more | `stranded, first read antisense (dUTP method)` | `2` |
+| anything else, or no read assigned | `unclear` | Look at the two tables before you choose |
+
+The strand check does not change the main count tables. They follow `strandedness`. A
+typical use is one run with `strand_check: true` on a few samples, then the full run with
+the `strandedness` that the summary gives.
+
+The workflow skips a sample whose results exist. After you change `strandedness`, use a
+new `results_dir` or remove the old results, otherwise finished samples keep their old
+counts.
 
 ## Output Structure
 
