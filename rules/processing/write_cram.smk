@@ -127,7 +127,9 @@ rule check_cram:
         if [ "$status" -ne 0 ]; then
             cat {log}.message >&2
             rm -f {log}.message
-            echo "ERROR: The CRAM file of {wildcards.run_tag} did not pass its checks. The BAM file was not removed." >> {log}
+            remedy="To write the CRAM file again, remove the folder $(dirname {output.report}) and start the workflow again."
+            echo "ERROR: The CRAM file of {wildcards.run_tag} did not pass its checks. The BAM file was not removed. $remedy" >> {log}
+            echo "ERROR: The CRAM file of {wildcards.run_tag} did not pass its checks. The BAM file was not removed. $remedy" >&2
             exit 1
         fi
         rm -f {log}.message

@@ -265,7 +265,11 @@ rule copy_results:
                 echo "ERROR: The copy of the CRAM file in {params.results_sample_dir} does not have the md5 sum of the checked file ($checked_md5). Nothing was removed." >&2
                 exit 1
             fi
-            cmp {params.cram_dir}/$cram_name.crai {params.results_sample_dir}/$cram_name.crai 2>> {log}
+            if ! cmp -s {params.cram_dir}/$cram_name.crai {params.results_sample_dir}/$cram_name.crai; then
+                echo "ERROR: The copy of the CRAM index in {params.results_sample_dir} differs from the index in {params.cram_dir}. Nothing was removed." >> {log}
+                echo "ERROR: The copy of the CRAM index in {params.results_sample_dir} differs from the index in {params.cram_dir}. Nothing was removed." >&2
+                exit 1
+            fi
             cram_copy_verified=true
             echo "The CRAM file in the results has the md5 sum of the checked file: $checked_md5" >> {log}
         fi

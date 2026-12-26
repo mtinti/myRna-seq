@@ -18,8 +18,9 @@
 #
 # The six checks:
 #   file_end       samtools quickcheck finds the header and the end-of-file marker of the CRAM.
-#   index          one sequence, read through the index, holds as many records in the CRAM
-#                  as in the BAM.
+#   index          the index next to the CRAM has the content of a new index of the file,
+#                  and one sequence, read through the index, holds as many records in the
+#                  CRAM as in the BAM.
 #   read_count     the CRAM holds as many records as the BAM, and as many reads as the
 #                  FASTQ files. A read is a record that is neither secondary nor supplementary.
 #   read_content   samtools checksum gives the same sums for the FASTQ files and for the
@@ -37,11 +38,13 @@
 #                  ones that "samtools checksum --all" stands for. The tags MD and NM are
 #                  left out, because samtools computes them from the reference when it
 #                  reads a CRAM.
-#                  The sums of samtools checksum do not change when one of the flags
-#                  "secondary", "fails quality checks", "duplicate" or "supplementary" is
-#                  set or cleared (seen with samtools 1.22 and 1.23). So the check also
-#                  compares the md5 sum of the name and the whole flag of every record,
-#                  in file order.
+#                  The sums of samtools checksum do not change when the template length
+#                  changes, or when one of the flags "secondary", "fails quality checks",
+#                  "duplicate" or "supplementary" is set or cleared (seen with samtools
+#                  1.22 and 1.23). So the check also compares the md5 sum of the first
+#                  nine fields of every record as samtools view prints them, in file
+#                  order: name, flag, sequence name, position, mapping quality, CIGAR,
+#                  and sequence name, position and template length of the mate.
 #
 # The report has a header line and one line per check: name, "pass" or "fail", detail.
 # A check whose command fails counts as failed.
@@ -90,12 +93,12 @@ sums_of() { awk -F'\t' '$1 == "all" && $2 == "all"' "$1" 2>/dev/null | cut -f"$2
 file_md5() {
     if command -v md5sum > /dev/null 2>&1; then md5sum "$1" | cut -d' ' -f1; else md5 -q "$1"; fi
 }
-# md5 sum of the name and the flag of every record that samtools view prints, in file order.
-#   names_and_flags <file for the messages of samtools> <options and file for samtools view>
-names_and_flags() {
+# md5 sum of the first nine fields of every record that samtools view prints, in file order.
+#   alignment_fields <file for the messages of samtools> <options and file for samtools view>
+alignment_fields() {
     local messages=$1
     shift
-    samtools view -@ "$THREADS" "$@" 2> "$messages" | cut -f1,2 | if command -v md5sum > /dev/null 2>&1; then md5sum | cut -d' ' -f1; else md5 -q; fi
+    samtools view -@ "$THREADS" "$@" 2> "$messages" | cut -f1-9 | if command -v md5sum > /dev/null 2>&1; then md5sum | cut -d' ' -f1; else md5 -q; fi
 }
 
 # Writes the reads of FASTQ files as unaligned SAM records, named as the aligners name them.
@@ -138,16 +141,21 @@ else
     note file_end fail "samtools quickcheck refuses the file. $(first_words "$WORK/quickcheck.err")"
 fi
 
-# index: the last sequence of the BAM that holds reads, read through both indexes.
+# index: the index must belong to this file. A new index of the file must have the same
+# content, and the last sequence of the BAM that holds reads is read through both indexes.
 sequence=$(samtools idxstats "$BAM" 2> "$WORK/idxstats.err" | awk -F'\t' '$1 != "*" && $3 + $4 > 0 { name = $1 } END { print name }')
 if [[ ! -s "$CRAM.crai" ]]; then
     note index fail "the index $CRAM.crai is missing or empty"
+elif ! samtools index -@ "$THREADS" "$CRAM" "$WORK/new.crai" 2> "$WORK/index.err"; then
+    note index fail "samtools index cannot make an index of the CRAM. $(first_words "$WORK/index.err")"
+elif ! cmp -s <(gzip -dc "$CRAM.crai" 2> /dev/null) <(gzip -dc "$WORK/new.crai" 2> /dev/null); then
+    note index fail "the index $CRAM.crai does not have the content of a new index of the CRAM"
 elif [[ -z "$sequence" ]]; then
-    note index pass "the index exists. No read of the BAM has a place, so no sequence was read through it"
+    note index pass "the index has the content of a new index of the CRAM. No read of the BAM has a place, so no sequence was read through it"
 else
     in_cram=$(samtools view -@ "$THREADS" -c --input-fmt-option "reference=$REF" "$CRAM" "$sequence" 2> "$WORK/index_cram.err") || in_cram="not readable"
     in_bam=$(samtools view -@ "$THREADS" -c "$BAM" "$sequence" 2> "$WORK/index_bam.err") || in_bam="not readable"
-    detail="records on $sequence, read through the index: CRAM $in_cram, BAM $in_bam"
+    detail="the index has the content of a new index of the CRAM. Records on $sequence, read through the index: CRAM $in_cram, BAM $in_bam"
     if is_number "$in_cram" && [[ "$in_cram" == "$in_bam" ]]; then
         note index pass "$detail"
     else
@@ -248,15 +256,15 @@ bam_all=$(sums_of "$WORK/bam_all.chk" 3-11)
 cram_all=$(sums_of "$WORK/cram_all.chk" 3-11)
 (( bam_status == 0 )) && [[ -n "$bam_all" ]] || bam_all="not readable ($(first_words "$WORK/bam_all.err"))"
 (( cram_all_status == 0 )) && [[ -n "$cram_all" ]] || cram_all="not readable ($(first_words "$WORK/cram_all.err"))"
-bam_flags=$(names_and_flags "$WORK/bam_flags.err" "$BAM")
-bam_flags_status=$?
-cram_flags=$(names_and_flags "$WORK/cram_flags.err" --input-fmt-option "reference=$REF" "$CRAM")
-cram_flags_status=$?
-(( bam_flags_status == 0 )) && [[ -n "$bam_flags" ]] || bam_flags="not readable ($(first_words "$WORK/bam_flags.err"))"
-(( cram_flags_status == 0 )) && [[ -n "$cram_flags" ]] || cram_flags="not readable ($(first_words "$WORK/cram_flags.err"))"
-detail="count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [$bam_all], CRAM [$cram_all]. md5 sum of the names and flags of all records in file order: BAM $bam_flags, CRAM $cram_flags"
-if (( bam_status == 0 && cram_all_status == 0 && bam_flags_status == 0 && cram_flags_status == 0 )) \
-        && [[ "$bam_all" == "$cram_all" && "$(wc -w <<< "$bam_all" | tr -d ' ')" == 9 && "$bam_flags" == "$cram_flags" ]]; then
+bam_fields=$(alignment_fields "$WORK/bam_fields.err" "$BAM")
+bam_fields_status=$?
+cram_fields=$(alignment_fields "$WORK/cram_fields.err" --input-fmt-option "reference=$REF" "$CRAM")
+cram_fields_status=$?
+(( bam_fields_status == 0 )) && [[ -n "$bam_fields" ]] || bam_fields="not readable ($(first_words "$WORK/bam_fields.err"))"
+(( cram_fields_status == 0 )) && [[ -n "$cram_fields" ]] || cram_fields="not readable ($(first_words "$WORK/cram_fields.err"))"
+detail="count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [$bam_all], CRAM [$cram_all]. md5 sum of the first nine fields of all records in file order: BAM $bam_fields, CRAM $cram_fields"
+if (( bam_status == 0 && cram_all_status == 0 && bam_fields_status == 0 && cram_fields_status == 0 )) \
+        && [[ "$bam_all" == "$cram_all" && "$(wc -w <<< "$bam_all" | tr -d ' ')" == 9 && "$bam_fields" == "$cram_fields" ]]; then
     note alignments pass "$detail"
 else
     note alignments fail "$detail"
