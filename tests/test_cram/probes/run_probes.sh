@@ -286,6 +286,11 @@ change_cram_replaced_after_the_checks() {
     samtools view -C -T "$GENOME" -o "$cram" "$cram.sam" && samtools index "$cram" &&
     touch -r "$cram.old" "$cram" "$cram.crai" && rm "$cram.sam" "$cram.old"
 }
+# The md5 file of the checks is empty, so nothing says which bytes were checked.
+change_empty_md5_file() {
+    local md5_file=$2/$1/cram/$1.cram.md5
+    [[ -s "$md5_file" ]] && : > "$md5_file"
+}
 change_unchanged() { :; }
 
 workflow_probe alignment_moved CRAM_PAIRED 3 "failed its checks: alignments"
@@ -293,6 +298,7 @@ workflow_probe changed_cram_with_the_old_report CRAM_PAIRED 3 "failed its checks
 workflow_probe report_says_fail CRAM_SINGLE 3 "does not say pass for the check read_content"
 workflow_probe report_without_one_check CRAM_PAIRED 3 "does not say pass for the check alignments"
 workflow_probe cram_replaced_after_the_checks CRAM_NANOPORE 2 "does not have the md5 sum of the checked file"
+workflow_probe empty_md5_file CRAM_SINGLE 3 "does not have the md5 sum of the checked file"
 workflow_probe unchanged CRAM_PAIRED 3 none
 
 if (( unexpected )) || grep -q UNEXPECTED "$OUTPUT/summary.txt"; then

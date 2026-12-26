@@ -1,7 +1,7 @@
 == workflow probe cram_replaced_after_the_checks on CRAM_NANOPORE
 exit code of snakemake: 1
 lines of the output of snakemake that hold ERROR or the failed checks:
-ERROR: The CRAM file tests/test_cram/test_out/probes/workflow/cram_replaced_after_the_checks/processing/CRAM_NANOPORE/cram/CRAM_NANOPORE.cram does not have the md5 sum of the checked file (56f6d9b8ff78209a9b5fdd5e80b5da8c). It was not copied. Nothing was removed.
+ERROR: The CRAM file tests/test_cram/test_out/probes/workflow/cram_replaced_after_the_checks/processing/CRAM_NANOPORE/cram/CRAM_NANOPORE.cram does not have the md5 sum of the checked file (128242ebdf3c149590abac035d28ce43). It was not copied. Nothing was removed.
 BAM files of CRAM_NANOPORE before the run:
 tests/test_cram/test_out/probes/workflow/cram_replaced_after_the_checks/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam
 tests/test_cram/test_out/probes/workflow/cram_replaced_after_the_checks/processing/CRAM_NANOPORE/CRAM_NANOPORE.bam

@@ -1,0 +1,23 @@
+== workflow probe empty_md5_file on CRAM_SINGLE
+exit code of snakemake: 1
+lines of the output of snakemake that hold ERROR or the failed checks:
+ERROR: The CRAM file tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/cram/CRAM_SINGLE.cram does not have the md5 sum of the checked file (). It was not copied. Nothing was removed.
+BAM files of CRAM_SINGLE before the run:
+tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.picard.bam
+tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/merged/CRAM_SINGLE/CRAM_SINGLE.bam
+tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.bam
+BAM files of CRAM_SINGLE after the run:
+tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.picard.bam
+tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/merged/CRAM_SINGLE/CRAM_SINGLE.bam
+tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.bam
+results of CRAM_SINGLE after the run:
+CRAM_SINGLE_all.bw
+CRAM_SINGLE_counts_single_all.txt
+CRAM_SINGLE_counts_single_unique.txt
+CRAM_SINGLE_rpkm_single_all.txt
+CRAM_SINGLE_rpkm_single_unique.txt
+CRAM_SINGLE_unique.bw
+logs
+merged_benchmarks.txt
+qc
+verdict: as expected

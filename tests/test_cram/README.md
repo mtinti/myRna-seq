@@ -179,6 +179,7 @@ The workflow must stop, and every BAM file of the run tag must still be there.
 | `report_says_fail` | One line of the report says `fail` | `copy_results`, which reads the report again |
 | `report_without_one_check` | The report lost the line of one check | `copy_results` |
 | `cram_replaced_after_the_checks` | The CRAM was replaced by a file without one read and keeps the time of the old file | `copy_results`, which compares the md5 sum with the one of the checked file |
+| `empty_md5_file` | The md5 file of the checks is empty | `copy_results` |
 | `unchanged` | Nothing | Nowhere: the workflow finishes, the BAM files are removed and the results hold the CRAM |
 
 `probes/output/summary.txt` has one line per probe. The stored output comes from a run
