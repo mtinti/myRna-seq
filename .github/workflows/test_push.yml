@@ -56,6 +56,22 @@ jobs:
             cores_align=2 cores_coverage=2 cores_fastp=2 cores_featurecounts=2 \
             cores_flagstat=2 cores_nanopore_align=2 max_cores=2
 
+          echo "Checking the strand settings..."
+          python tests/test_strand/test_strand_settings.py
+
+          echo "Running dry-run of the strand test..."
+          snakemake --cores 4 --use-conda --dry-run --config \
+            processing_dir="tests/test_strand/test_out/processing" \
+            results_dir="tests/test_strand/test_out/results" \
+            benchmark_dir="tests/test_strand/test_out/benchmarks" \
+            reference_fasta="tests/test_strand/genome/strand_genome.fa" \
+            gtf_file="tests/test_strand/genome/strand_annotation.gtf" \
+            samples_csv="tests/test_strand/samples_strand.csv" \
+            strandedness=2 strand_check='True' \
+            cleanup_processing='True' \
+            cores_align=2 cores_coverage=2 cores_fastp=2 cores_featurecounts=2 \
+            cores_flagstat=2 cores_nanopore_align=2 max_cores=2
+
 
       - name: Stop FTP server
         if: always()

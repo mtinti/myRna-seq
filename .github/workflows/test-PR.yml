@@ -72,6 +72,15 @@ jobs:
           head tests/test_counts/test_out/results/SAMPLE_02/SAMPLE_02_counts_single_all.txt
           head tests/test_counts/test_out/results/SAMPLE_02/SAMPLE_02_rpkm_single_all.txt
 
+      - name: Test that the counts follow the strandedness setting on synthetic data
+        shell: bash -l {0}
+        run: |
+          source "${HOME}/conda/etc/profile.d/conda.sh"
+          conda activate snakemake
+
+          echo "Running the strand test with strandedness 0, 1 and 2..."
+          bash tests/test_strand/run_strand_test.sh --use-conda
+
       - name: Stop FTP server
         if: always()
         run: |
