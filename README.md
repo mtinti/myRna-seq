@@ -417,7 +417,9 @@ the `strandedness` that the summary gives.
 
 The workflow skips a sample whose results exist. After you change `strandedness`, use a
 new `results_dir` or remove the old results, otherwise finished samples keep their old
-counts.
+counts. With `strand_check: true` a sample counts as finished only when its
+`strand_summary.tsv` exists, so the workflow processes a sample again when its results
+have no strand folder.
 
 ## Output Structure
 
