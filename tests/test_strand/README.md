@@ -159,10 +159,13 @@ strand: 3 antisense, 5 in the shared part of geneC and geneD, and 2 that run int
 `probes/run_probes.sh` changes a copy of the workflow in one place, runs the test on the
 copy and expects it to fail. `probes/output/` holds the output of each probe.
 
-| Probe | Change to the copy | Checks that fail |
-|-------|--------------------|------------------|
-| `strand_option_ignored` | The counting rules never get `-s` | The main tables of the runs with `strandedness` 1 and 2 |
-| `strand_values_exchanged` | `strandedness` 1 gives `-s 2`, and 2 gives `-s 1` | The main tables of the runs with `strandedness` 1 and 2 |
-| `single_rule_without_option` | The paired-end rules get `-s`, the single-end rules do not | The main tables of the single-end and nanopore samples |
-| `strand_check_tables_exchanged` | The strand check writes the `-s 2` counts into the `_s1` table | The strand check tables and the strand summary |
-| `unchanged` | Nothing | None: the test passes on an unchanged copy |
+| Probe | Change to the copy | Checks that fail | Failed checks |
+|-------|--------------------|------------------|---------------|
+| `strand_option_ignored` | The counting rules never get `-s` | The count and RPKM tables of every sample in the runs with `strandedness` 1 and 2 | 30 |
+| `strand_values_exchanged` | `strandedness` 1 gives `-s 2`, and 2 gives `-s 1` | The same tables | 30 |
+| `single_rule_without_option` | The paired-end rules get `-s`, the single-end rules do not | The count and RPKM tables of the single-end and nanopore samples. The paired-end samples pass | 18 |
+| `strand_check_tables_exchanged` | The strand check writes the `-s 2` counts into the `_s1` table and the other way round | The two strand check tables and the strand summary of every sample | 30 |
+| `unchanged` | Nothing | None: the test passes on an unchanged copy | 0 |
+
+`probes/output/summary.txt` has one line per probe. The stored output comes from a run
+inside the container `mtinti/rna_seq` (featureCounts 2.1.1), without `--use-conda`.
