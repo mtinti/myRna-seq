@@ -57,7 +57,10 @@ rule copy_results:
         coverage_complete = lambda wildcards: get_coverage_flag(wildcards.run_tag),
         benchmark_summary = get_processing_path("{run_tag}/benchmarks_summary.txt"),
         # Tables and summary of the strand check, only when strand_check is on
-        strand_check_complete = lambda wildcards: get_strand_check_files(wildcards.run_tag)
+        strand_check_complete = lambda wildcards: get_strand_check_files(wildcards.run_tag),
+        # Report of the CRAM checks of the run tag, only when write_cram is on. The rule
+        # check_cram writes it only when every check passed.
+        cram_check_complete = lambda wildcards: get_cram_check_report(wildcards.run_tag)
     output:
         # The copied strand summary, only when strand_check is on
         *get_strand_summary_results(["{run_tag}"]),
@@ -102,6 +105,10 @@ rule copy_results:
         count_test = os.path.join(workflow.basedir, "rules", "count_strandedness.py"),
         # The end of each message of a refused copy
         refused_copy_note = lambda wildcards, output: describe_refused_copy(wildcards.run_tag, output),
+
+        # CRAM directory, and whether a CRAM is written
+        cram_dir = get_processing_path("{run_tag}/cram"),
+        write_cram = str(config["write_cram"]).lower(),
         
         # Config options for copying - convert to lowercase for consistency
         copy_bam = str(config.get("copy_bam", False)).lower(),
@@ -214,6 +221,54 @@ rule copy_results:
         else
             echo "Skipping BAM file copy (disabled in config)" >> {log}
         fi
+
+        # Copy the CRAM file, its index, its md5 sum and the report of its checks if
+        # configured. Every command of this block must succeed before the cleanup at the
+        # end of this rule may remove the BAM files of the run tag.
+        cram_copy_verified=false
+        if [ "{params.write_cram}" = "true" ]; then
+            echo "Copying CRAM file, index, md5 sum and check report" >> {log}
+            cram_report={params.cram_dir}/cram_check.tsv
+            cram_name={wildcards.run_tag}.cram
+
+            # Read the report again: each of the six checks must say pass.
+            for check in file_end index read_count read_content reference alignments; do
+                if ! awk -F'\\t' -v check="$check" '$1 == check && $2 == "pass"' "$cram_report" | grep -q .; then
+                    echo "ERROR: The report $cram_report does not say pass for the check $check. Nothing was removed." >> {log}
+                    echo "ERROR: The report $cram_report does not say pass for the check $check. Nothing was removed." >&2
+                    exit 1
+                fi
+            done
+
+            # The file in the processing directory must still be the file that was
+            # checked: it must have the md5 sum that the checks recorded for the bytes
+            # they read. The copy in the results must have the same md5 sum.
+            cram_md5() {{
+                if command -v md5sum > /dev/null 2>&1; then md5sum "$1" | cut -d' ' -f1; else md5 -q "$1"; fi
+            }}
+            checked_md5=$(cut -d' ' -f1 {params.cram_dir}/$cram_name.md5)
+            current_md5=$(cram_md5 {params.cram_dir}/$cram_name)
+            if [ -z "$checked_md5" ] || [ "$current_md5" != "$checked_md5" ]; then
+                echo "ERROR: The CRAM file {params.cram_dir}/$cram_name does not have the md5 sum of the checked file ($checked_md5). It was not copied. Nothing was removed." >> {log}
+                echo "ERROR: The CRAM file {params.cram_dir}/$cram_name does not have the md5 sum of the checked file ($checked_md5). It was not copied. Nothing was removed." >&2
+                exit 1
+            fi
+
+            cp {params.cram_dir}/$cram_name {params.results_sample_dir}/ 2>> {log}
+            cp {params.cram_dir}/$cram_name.crai {params.results_sample_dir}/ 2>> {log}
+            cp {params.cram_dir}/$cram_name.md5 {params.results_sample_dir}/ 2>> {log}
+            cp "$cram_report" {params.results_sample_dir}/ 2>> {log}
+
+            copied_md5=$(cram_md5 {params.results_sample_dir}/$cram_name)
+            if [ "$copied_md5" != "$checked_md5" ]; then
+                echo "ERROR: The copy of the CRAM file in {params.results_sample_dir} does not have the md5 sum of the checked file ($checked_md5). Nothing was removed." >> {log}
+                echo "ERROR: The copy of the CRAM file in {params.results_sample_dir} does not have the md5 sum of the checked file ($checked_md5). Nothing was removed." >&2
+                exit 1
+            fi
+            cmp {params.cram_dir}/$cram_name.crai {params.results_sample_dir}/$cram_name.crai 2>> {log}
+            cram_copy_verified=true
+            echo "The CRAM file in the results has the md5 sum of the checked file: $checked_md5" >> {log}
+        fi
         
         # Copy FASTQ files if configured
         if [ "{params.copy_fastq}" = "true" ]; then
@@ -324,6 +379,10 @@ rule copy_results:
         if [ "{params.copy_bam}" = "true" ]; then
             echo "- BAM file and index" >> {output.complete}
         fi
+
+        if [ "{params.write_cram}" = "true" ]; then
+            echo "- CRAM file, index, md5 sum and report of the CRAM checks" >> {output.complete}
+        fi
         
         if [ "{params.copy_fastq}" = "true" ]; then
             echo "- FASTQ files" >> {output.complete}
@@ -345,6 +404,14 @@ rule copy_results:
 
         # Clean up processing directories if configured (AFTER creating completion file)
         if [ "{params.cleanup_processing}" = "true" ]; then
+            # The commands below remove every BAM file of the run tag in the processing
+            # directory. With write_cram on they run only after the CRAM file passed its
+            # checks and its copy in the results was verified above.
+            if [ "{params.write_cram}" = "true" ] && [ "$cram_copy_verified" != "true" ]; then
+                echo "ERROR: The CRAM file of {wildcards.run_tag} was not verified. Nothing was removed." >> {log}
+                echo "ERROR: The CRAM file of {wildcards.run_tag} was not verified. Nothing was removed." >&2
+                exit 1
+            fi
             echo "----------------------------------------" >> {log}
             echo "Starting cleanup of processing directories..." >> {log}
             
@@ -496,6 +563,7 @@ rule copy_results_all:
         copy_bam = config.get("copy_bam", False),
         strandedness = config["strandedness"],
         strand_check = config["strand_check"],
+        write_cram = str(config["write_cram"]).lower(),
         cleanup_processing = str(config.get("cleanup_processing", False)).lower(),
         reference_dir = get_processing_path("reference"),
         gtf_file = config["processing_gtf_file"],
@@ -519,6 +587,11 @@ rule copy_results_all:
         echo "- Cleanup processing: {params.cleanup_processing}" >> {output.project_complete}
         echo "- Strandedness (-s of featureCounts): {params.strandedness}" >> {output.project_complete}
         echo "- Strand check: {params.strand_check}" >> {output.project_complete}
+        # The line is written only when a CRAM was written, so the file stays as it was
+        # for runs without write_cram.
+        if [ "{params.write_cram}" = "true" ]; then
+            echo "- Write CRAM files: True" >> {output.project_complete}
+        fi
         
         # Write to log
         echo "Completed copying all results" > {log}

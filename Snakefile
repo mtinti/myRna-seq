@@ -15,6 +15,7 @@ from sample_utils import (
     load_samples,
     validate_reference_inputs,
     validate_strand_settings,
+    validate_cram_settings,
     is_sample_completed,
     find_partial_groups,
     describe_partial_groups,
@@ -103,6 +104,13 @@ except (FileNotFoundError, ValueError) as e:
 # working: a missing key means unstranded counting and no strand check.
 try:
     validate_strand_settings(config)
+except ValueError as e:
+    print(e)
+    sys.exit(1)  # Exit with an error code
+
+# Validate write_cram. A config file without the key keeps working: no CRAM is written.
+try:
+    validate_cram_settings(config)
 except ValueError as e:
     print(e)
     sys.exit(1)  # Exit with an error code
@@ -333,6 +341,10 @@ conditional_modules = [
     (
         "rules/counting/strand_check.smk",
         config["strand_check"] and (HAS_PAIRED_EFFECTIVE or HAS_SINGLE_OR_NANO_EFFECTIVE),
+    ),
+    (
+        "rules/processing/write_cram.smk",
+        config["write_cram"] and (HAS_PAIRED_EFFECTIVE or HAS_SINGLE_OR_NANO_EFFECTIVE),
     ),
 ]
 

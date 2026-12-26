@@ -297,6 +297,20 @@ def get_strand_summary_results(run_tags):
         return []
     return [get_results_path(f"{run_tag}/strand/strand_summary.tsv") for run_tag in run_tags]
 
+def get_cram_reference():
+    """Return the reference FASTA of the configuration as an absolute path.
+
+    The CRAM is written against this file, and its header names the path. The copy in the
+    processing directory holds the same sequences, but cleanup_processing removes it.
+    """
+    return os.path.abspath(os.path.expanduser(config["reference_fasta"]))
+
+def get_cram_check_report(run_tag):
+    """Return the report of the CRAM checks of a run tag in a list, or an empty list when write_cram is off"""
+    if not config["write_cram"]:
+        return []
+    return [get_processing_path(f"{run_tag}/cram/cram_check.tsv")]
+
 def get_rpkm_flag(run_tag):
     """Get the appropriate RPKM flag based on run tag type"""
     if is_paired_end(run_tag):

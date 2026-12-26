@@ -65,6 +65,13 @@ copy_benchmarks: False    # Whether to copy benchmark files to results directory
 copy_logs: False      # Whether to copy log files to results directory
 cleanup_processing: False  # Whether to remove processing directory after results are copied
 
+# Set to True to write a CRAM file of each sample after duplicate marking, with the
+# unmapped reads, and to check it against the BAM file, the aligned reads and the
+# reference. The results get the CRAM file, its index, its md5 sum and cram_check.tsv.
+# With cleanup_processing the BAM files are then removed only after every check passed
+# (see "CRAM Files" in the README). Not together with remove_duplicates: True
+write_cram: False
+
 # Resource limits
 max_resources:
   network: 2    # Maximum concurrent FTP downloads

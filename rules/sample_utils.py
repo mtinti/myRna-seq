@@ -364,6 +364,35 @@ def validate_strand_settings(config):
     config["strand_check"] = strand_check
 
 
+def validate_cram_settings(config):
+    """Check the write_cram setting and store it as a bool.
+
+    A missing key takes its default, False. write_cram is refused together with
+    remove_duplicates: a BAM without its duplicates does not hold every read, so its CRAM
+    could not stand in for the reads.
+    """
+    write_cram = config.get("write_cram", False)
+    if isinstance(write_cram, str) and write_cram.strip().lower() in ("true", "false"):
+        write_cram = write_cram.strip().lower() == "true"
+    if not isinstance(write_cram, bool):
+        raise ValueError(
+            f"ERROR: Cannot read write_cram set to {write_cram!r}. "
+            "Set write_cram to true (write a CRAM file of each sample after duplicate "
+            "marking and check it against the BAM file and the reads) or to false."
+        )
+    config["write_cram"] = write_cram
+
+    # The rule mark_duplicates reads remove_duplicates in the same way.
+    remove_duplicates = str(config.get("remove_duplicates", False)).lower() == "true"
+    if write_cram and remove_duplicates:
+        raise ValueError(
+            "ERROR: Cannot write CRAM files with remove_duplicates set to true. "
+            "The BAM file then lacks the removed reads, so the CRAM file could not hold "
+            "every read that was aligned. Set remove_duplicates to false, or set "
+            "write_cram to false."
+        )
+
+
 def validate_reference_inputs(config):
     """Validate that the reference FASTA and annotation files exist."""
     fasta_path = os.path.expanduser(config["reference_fasta"])
@@ -805,6 +834,15 @@ def is_sample_completed(config, sample, samples_df):
         if config.get("strand_check", False):
             strand_summary = os.path.join(config['results_dir'], effective_name, "strand", "strand_summary.tsv")
             final_results_exist = final_results_exist and os.path.exists(strand_summary)
+
+        # With write_cram on, a sample is complete only when its CRAM, the index, the md5
+        # sum and the report of the checks exist. Otherwise a sample that was finished
+        # before write_cram was turned on would be skipped.
+        if config.get("write_cram", False):
+            for name in (f"{effective_name}.cram", f"{effective_name}.cram.crai",
+                         f"{effective_name}.cram.md5", "cram_check.tsv"):
+                cram_file = os.path.join(config['results_dir'], effective_name, name)
+                final_results_exist = final_results_exist and os.path.exists(cram_file)
 
         return final_results_exist
     except Exception as e:
