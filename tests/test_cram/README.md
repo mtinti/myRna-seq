@@ -183,5 +183,5 @@ The workflow must stop, and every BAM file of the run tag must still be there.
 | `unchanged` | Nothing | Nowhere: the workflow finishes, the BAM files are removed and the results hold the CRAM |
 
 `probes/output/summary.txt` has one line per probe. The stored output comes from a run
-inside the container `mtinti/rna_seq` (samtools 1.23, Snakemake 9.16.3), without
+inside the container of the pipeline (samtools 1.23, Snakemake 9.16.3), without
 `--use-conda`.
