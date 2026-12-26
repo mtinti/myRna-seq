@@ -23,7 +23,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=48G
 #SBATCH --time=1-00:00:00
-# Slurm does not create this folder. Without it the job fails at once and leaves no log.
+# Make this folder before sbatch. The sbatch manual does not promise that Slurm creates it.
 #SBATCH --output=logs/slurm/%x_%j.out
 # Slurm sends SIGTERM to this script 120 seconds before the time limit, so that it can
 # stop the workflow and remove its scratch folder.

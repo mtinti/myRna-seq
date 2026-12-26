@@ -12,7 +12,8 @@
 # one line of the sample sheet, or all lines that share a run_tag: the workflow merges
 # those, so they stay together. Task i is the i-th such unit in the order of the sheet.
 #
-# A task works in a folder of its own, <WORK_ROOT>/myrnaseq_<name>_<job id>. It copies the
+# A task works in a folder of its own, <WORK_ROOT>/myrnaseq_<name>_<array job id>_<task>.
+# It copies the
 # workflow code there, runs Snakemake for its sample, checks the result, copies the result
 # folder to RESULTS_DIR/<name> and removes its folder. RESULTS_DIR/<name> appears only
 # when it is complete. A task whose result folder exists ends at once, so a whole array
@@ -36,7 +37,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=24G
 #SBATCH --time=1-00:00:00
-# Slurm does not create this folder. Without it every task fails at once and leaves no log.
+# Make this folder before sbatch. The sbatch manual does not promise that Slurm creates it.
 #SBATCH --output=logs/slurm/%x_%A_%a.out
 # Slurm sends SIGTERM to this script 120 seconds before the time limit, so that it can
 # stop the workflow and remove its folder.
@@ -80,7 +81,8 @@ export GATE_SLOTS=${GATE_SLOTS:-8}
 # Optional: the number of feature rows that each count table must have.
 EXPECTED_FEATURES=${EXPECTED_FEATURES:-}
 # Where a failed task leaves the logs of its workflow steps, in a subfolder
-# <name>_<job id>. The task removes its own folder, and these logs would go with it.
+# <name>_<array job id>_<task>. The task removes its own folder, and these logs would go
+# with it.
 STEP_LOG_DIR=${STEP_LOG_DIR:-logs/steps}
 # 1: keep the folder of a failed task for inspection. Use it with WORK_ROOT on the shared
 # file system, and remove the folder by hand.
@@ -165,7 +167,8 @@ if [[ "${1:-}" == --status ]]; then
             case "${line%%$'\t'*}" in
                 RUNNING|COMPLETING) state=running ;;
                 PENDING|REQUEUED) state=waiting ;;
-                COMPLETED) state="failed: no result folder" ;;
+                # A node can see a folder that another node made some seconds late.
+                COMPLETED) state="ended, result folder not seen" ;;
                 *) state="failed: ${line%%$'\t'*}" ;;
             esac
         fi
@@ -207,8 +210,10 @@ unset CONDA_PREFIX CONDA_DEFAULT_ENV CONDA_EXE CONDA_PYTHON_EXE CONDA_SHLVL COND
 mkdir -p "$RESULTS_DIR"
 RESULTS_DIR=$(realpath "$RESULTS_DIR")
 WORK_ROOT=$(realpath "$WORK_ROOT")
-JOBDIR=$WORK_ROOT/myrnaseq_${NAME}_${SLURM_JOB_ID}
-INCOMING=$RESULTS_DIR/.incoming_${NAME}_${SLURM_JOB_ID}
+# The id of this task as the name of its log file has it: <array job id>_<task>.
+RUN_ID=${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}
+JOBDIR=$WORK_ROOT/myrnaseq_${NAME}_${RUN_ID}
+INCOMING=$RESULTS_DIR/.incoming_${NAME}_${RUN_ID}
 [[ ! -e "$JOBDIR" ]] || fail "$JOBDIR exists already"
 
 echo "workflow=$WORKFLOW_DIR commit=$(git -C "$WORKFLOW_DIR" rev-parse HEAD 2>/dev/null || cat "$WORKFLOW_DIR/COMMIT.txt" 2>/dev/null || echo unknown)"
@@ -219,7 +224,7 @@ STATE=FAILED
 WORKFLOW_PID=""
 # Copies the logs that Snakemake and its rules wrote into the job folder.
 save_step_logs() {
-    local target=$STEP_LOG_DIR/${NAME}_${SLURM_JOB_ID} folder
+    local target=$STEP_LOG_DIR/${NAME}_${RUN_ID} folder
     for folder in "$JOBDIR"/processing/*/logs "$JOBDIR"/processing/merged/*/logs "$JOBDIR"/.snakemake/log; do
         [[ -d "$folder" ]] || continue
         mkdir -p "$target/${folder#"$JOBDIR"/}"
@@ -243,7 +248,7 @@ finish() {
     # Remove the job folder only when the path is the one this task made.
     if [[ "$STATE" != COMPLETED && "$KEEP_FAILED" == 1 ]]; then
         echo "The job folder $JOBDIR is kept because the task failed."
-    elif [[ "$JOBDIR" == */myrnaseq_"${NAME}"_"${SLURM_JOB_ID}" && -d "$JOBDIR" && ! -L "$JOBDIR" ]]; then
+    elif [[ "$JOBDIR" == */myrnaseq_"${NAME}"_"${RUN_ID}" && -d "$JOBDIR" && ! -L "$JOBDIR" ]]; then
         rm -rf -- "$JOBDIR"
     fi
     if [[ -d "$INCOMING" ]]; then
@@ -404,6 +409,8 @@ if ! diff <(listing "$OUT") <(listing "$INCOMING") >/dev/null; then
     fail "the copy to $INCOMING differs from the job folder"
 fi
 [[ ! -e "$RESULTS_DIR/$NAME" ]] || fail "$RESULTS_DIR/$NAME appeared while this task ran"
-mv "$INCOMING" "$RESULTS_DIR/$NAME"
+# -T: rename to exactly this name. It fails when another task made the folder just now,
+# where a plain mv would move the result into that folder.
+mv -T "$INCOMING" "$RESULTS_DIR/$NAME" || fail "$RESULTS_DIR/$NAME appeared while this task ran"
 STATE=COMPLETED
 echo "published $RESULTS_DIR/$NAME"

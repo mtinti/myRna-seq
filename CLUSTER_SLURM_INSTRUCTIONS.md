@@ -62,11 +62,13 @@ mkdir -p logs/slurm
 
 `git clone` was not run in the test. The test copied the folder to the cluster with `rsync`.
 A copy without `.git` should hold a file `COMMIT.txt` with the commit, written before the
-copy with `git rev-parse HEAD > COMMIT.txt`. The array script prints the commit into every
-task log.
+copy with `git rev-parse HEAD > COMMIT.txt`. Both job scripts print the commit into the
+log of the job.
 
-Slurm does not create the folder of its log files. Without `logs/slurm` a job fails at once
-and leaves no log.
+The job scripts write their logs to `logs/slurm`. Make the folder before the first job. The
+test cluster created a missing log folder by itself, and the `sbatch` manual does not
+promise that. Where Slurm does not create it, a job is said to fail at once and to leave no
+log. That case was not seen in the test.
 
 ### b) Get the image
 
@@ -131,9 +133,9 @@ option without such a variable, for example `--exclude=<nodes>`, goes on the com
 If your cluster has one QoS only, delete the `--qos` line of the scripts and leave
 `SBATCH_QOS` out.
 
-`sbatch` passes the variables of your shell to the job. That is how `IMAGE` and the other
-settings of the scripts reach it. A setting must be exported, or stand on the same line
-before `sbatch`.
+`sbatch` passes the variables of your shell to the job, unless your site changed the default
+of `--export`. That is how `IMAGE` and the other settings of the scripts reach it. A setting
+must be exported, or stand on the same line before `sbatch`.
 
 Now look at a compute node:
 
@@ -215,6 +217,7 @@ done
 ```
 
 ```
+Geneid  /tmp/myrnaseq_<job id>/processing/SAMPLE_01/SAMPLE_01.picard.bam
 gene1   10
 gene2   8
 gene3   2
@@ -251,8 +254,8 @@ What the script does:
 - It checks inside the container that the sample sheet, the reference and every local FASTQ
   file can be read. It stops with a list of what is missing.
 - It starts Snakemake with all cores of the job. `cores_align` and the other `cores_` keys of
-  the configuration file stay the cores of one step. With 32 cores and `cores_align: 8`, four
-  alignments run at the same time.
+  the configuration file stay the cores of one step. With 32 cores and `cores_align: 8`,
+  Snakemake can run four alignments at the same time.
 - It sets `cleanup_processing=True`, so the workflow removes the intermediate files of a
   sample when its results are copied.
 - It runs Snakemake with `--keep-going`, so the other samples finish when one sample fails.
@@ -293,7 +296,7 @@ section 8. Every other setting comes from the configuration file. A local FASTQ 
 relative to the folder you submit from. The script binds the folders of the FASTQ files and
 of the reference into the container, so the array needs no `BIND`.
 
-Optional settings, among others: `WORK_ROOT` (section 7), `THREADS` (section 8),
+Optional settings, among others: `WORK_ROOT` (section 9), `THREADS` (section 8),
 `EXPECTED_FEATURES` (the number of rows that each count table must have), `KEEP_FAILED=1`
 (keep the job folder of a failed task). The top of the script lists all of them.
 
@@ -385,10 +388,14 @@ task    name        state            job        elapsed     max_rss
   `RESULTS_DIR` is complete.
 - `failed: <word>` gives the state that Slurm reports: `FAILED`, `TIMEOUT`, `CANCELLED`,
   `OUT_OF_MEMORY`, `NODE_FAIL`.
+- `ended, result folder not seen` means that Slurm reports the task as completed and the
+  login node does not see its result folder. A node can see a folder that another node made
+  some seconds late: in the test up to 15 seconds. Run the command again.
 - `max_rss` is the memory that Slurm measured. Use it to choose `--mem` (section 8).
 
 For one job, the last lines of its log name the samples without a complete result folder.
-A sample is finished when `<results_dir>/<name>/copy_complete.txt` exists.
+A sample is finished when `<results_dir>/<name>/copy_complete.txt` exists. Here too the
+login node can see a new result folder some seconds late.
 
 ### b) Why a task failed
 
@@ -402,24 +409,25 @@ The last lines give the state and the place of the step logs:
 ```
 ERROR: the workflow ended with exit code 1
 state=FAILED exit=1 seconds=4 end=...
-The logs of the workflow steps are in /path/to/myRna-seq/logs/steps/SAMPLE_03_2004
+The logs of the workflow steps are in /path/to/myRna-seq/logs/steps/SAMPLE_03_2001_3
 ```
 
 `Error in rule <rule>` names the step. Its own log is in
-`logs/steps/<name>_<job id>/processing/<sample>/logs/`. The scripts copy these logs there
-for a failed run, because the job folder is removed.
+`logs/steps/<name>_<array job id>_<task>/processing/<sample>/logs/`, and for one job in
+`logs/steps/<job id>/processing/<sample>/logs/`. The scripts copy these logs there for a
+failed run, because the job folder is removed.
 
 | In the log | Meaning | What to do |
 |---|---|---|
 | `state=FAILED exit=1` after `Error in rule` | A step of the workflow failed | Read the log of the step, correct the cause, run the task again |
 | `state=DOWNLOAD_FAILED` | No file with the md5 of the sheet after all attempts | Check link and md5, run the task again |
-| `The job received a signal, <n> s before its time limit.` with `n` near 120 | The task reached its time limit. Slurm shows it as `FAILED` with exit code `143:0` | Run it again with a longer `--time`, or with more threads |
+| `The job received a signal, <n> s before its time limit.` with `n` between 120 and 180 | The task reached its time limit. The script asks Slurm for the signal 120 seconds before the limit, and Slurm may send it up to 60 seconds earlier. Slurm shows the task as `FAILED` with exit code `143:0`, not as `TIMEOUT` | Run it again with a longer `--time`, or with more threads |
 | The same line with a larger `n` | Someone cancelled the task | Run it again |
 | `not enough free space in <folder>` | The work root has less than seven times the FASTQ size free | Set `WORK_ROOT` to a folder on the shared file system |
 | `not found inside the container` (one job) | The container does not see an input | Add the folder to `BIND`, spelled as in the sheet |
 | `LockException` (one job) | An earlier job was killed and left its lock in the workflow folder | Check that no other job runs in this folder, then submit once with `UNLOCK=1` |
-| No log at all | The folder of `--output` does not exist | `mkdir -p logs/slurm` |
-| State `OUT_OF_MEMORY` | The task used more than `--mem` | Run it again with more memory |
+| No log at all (not seen in the test) | The folder of `--output` does not exist, and your Slurm does not create it | `mkdir -p logs/slurm` |
+| `oom_kill event` in the last line, state `OUT_OF_MEMORY` | The task used more than `--mem` | Run it again with more memory |
 
 After `scancel` a job has only a short time to clean up: `KillWait` of the cluster, 10
 seconds on the test cluster (`scontrol show config | grep KillWait`). When that is too
@@ -437,7 +445,8 @@ bash submit_snakemake_slurm_array.sh --status <first array job id> <new array jo
 
 Give `--status` the job ids in the order of submission. A later array replaces an earlier one
 for the same task. You may also submit the whole array again: a task whose result folder
-exists ends at once with `Nothing to do`.
+exists ends at once with `Nothing to do`. Do not submit a task that still waits or runs. The
+second copy does the same work and then fails with `appeared while this task ran`.
 
 For one job, submit the same command again. The workflow skips the finished samples. After
 a job that was cancelled or reached its time limit, add `UNLOCK=1`.
@@ -459,9 +468,10 @@ scancel <array job id>_<task>
 take `cores_default` from the configuration file, which is 1 in `config.yaml`. The script
 leaves it as it is.
 
-On a cluster with `ThreadsPerCore=2`, `--cpus-per-task=8` gives 4 cores. For one small
-sample, bowtie2 with 8 threads was about 1.6 times faster on 16 CPUs than on 8 CPUs there.
-So on such a cluster ask for twice as many CPUs as threads when time matters:
+On the cluster of the runs below (`ThreadsPerCore=2`), `--cpus-per-task=8` gave 4 cores
+with two hardware threads each. For one small sample, bowtie2 with 8 threads was about 1.6
+times faster on 16 CPUs than on 8 CPUs. So on such a cluster ask for twice as many CPUs as
+threads when time matters:
 
 ```bash
 THREADS=8 sbatch --array=1-50%10 --cpus-per-task=16 submit_snakemake_slurm_array.sh
@@ -562,7 +572,8 @@ Give the first number to the array as `EXPECTED_FEATURES`, and every task checks
 
 ## 11) What we learned
 
-The points come from the two runs of section 8. Site-specific numbers are marked as such.
+The points come from the two runs of section 8, on one cluster. A number may differ on
+yours.
 
 - **A long command needs `sbatch`.** A plain `ssh <login node> '<long command>'` dies with
   the connection. Submit long work as a job. For short work on the login node use a detached
@@ -598,36 +609,50 @@ The points come from the two runs of section 8. Site-specific numbers are marked
   processed again on the cluster, from the files of the archive, with the same image, the
   same reference and the same settings. Both count tables of each sample were identical byte
   for byte. The test covered two paired samples and one single-end sample, with 2 to 21
-  million reads or read pairs. Repeats on the shared file system and with 16 CPUs gave the same tables. The bigWig
-  files of two of the three samples were not identical: one differed in 40 of 27.5 million
-  bases. The likely cause is that `bamCoverage --ignoreDuplicates` depends on the order of
-  reads in the BAM, which bowtie2 with several threads does not fix. That was not proven.
+  million reads or read pairs. Repeats on the shared file system and with 16 CPUs gave the
+  same tables. The bigWig files of two of the three samples were not identical: one
+  differed in 40 of 27.5 million bases. The likely cause is that
+  `bamCoverage --ignoreDuplicates` depends on the order of reads in the BAM, which bowtie2
+  with several threads does not fix. That was not proven.
 - **A cancelled array is not a failed array.** The status table shows a cancelled task as
   `failed: CANCELLED`. Keep a note of what you cancelled on purpose.
 
 ## 12) How these instructions were tested
 
 The commands were run on one cluster with Slurm 25.11 and Apptainer 1.5, with the test reads
-of the repository, with both job scripts and with images pulled from the address of section
-3b at two dates.
+of the repository, with both job scripts and with two images pulled from the address of
+section 3b at different dates.
 
-Run, with the result that this file describes: the image record, the probe job, the index
-job, the test of section 4 with the expected counts, one job with a selected sample, the task
-list, arrays of three and four tasks with a limit of two at a time, a task for two samples
-with one `run_tag`, a task with a wrong md5 found with `--status` and run again alone, the
-whole array submitted again, `UNLOCK=1` after a cancelled job, a cancelled task, a task at its
-time limit, `scontrol update ... ArrayTaskThrottle`, `scontrol hold` and `release`, and
-section 10 with a copy to another machine.
+Run, with the result that this file describes:
+
+- section 3: the image record, the listing of account and partitions, the probe job, the
+  index job and the md5 list of the reference;
+- section 4: the test with the expected counts;
+- section 5: one job with a selected sample and then with all samples, with FASTQ files and
+  reference outside the workflow folder. One sample had a wrong md5. The other samples
+  finished, the log named the sample, and the same command processed only that sample after
+  the md5 was corrected;
+- section 6: the task list, one task, four tasks with a limit of one and then two at a time,
+  a task for two samples with one `run_tag`, single-end, paired and nanopore samples;
+- section 7: the status table, a task with a wrong md5 found and run again alone, the whole
+  array submitted again, a cancelled task, a task at its time limit, a task with too little
+  memory, a task that finds too little free space (with a stand-in for `df`), `UNLOCK=1` after a cancelled job, `scontrol hold` and `release`,
+  `scontrol update ... ArrayTaskThrottle`;
+- section 10: the md5 list, the copy to another machine and the comparison there.
+
+Every count table of these runs gave the expected counts.
 
 Run in another form: `DOWNLOAD=1` was tested with a web server inside the job, with good
 files, a wrong md5, a missing file, a line without md5, and one slot in the download gate.
-The download function is the one of the two runs of section 8, where it fetched files over
-HTTPS from the archive. This script did not download from an archive in the test.
+The download function is reduced from the one of the two runs of section 8, where it
+fetched files over HTTPS from the archive. The script here did not download from an archive.
+`scontrol update ... Nice=20` was accepted for a waiting job. Its effect on the start order
+was not tested.
 
 Not run: `git clone`, `apptainer pull`, the `ftp://` and `sra_paired` sources inside a job,
-`scontrol update ... Nice` and `Dependency=`, and the commands of the Sequence Read Archive
-route. No real sample went through these two scripts: the numbers of sections 8, 9 and 11
-come from the job scripts that these two were reduced from.
+`scontrol update ... Dependency=`, and the commands of the Sequence Read Archive route. No
+real sample went through these two scripts: the numbers of sections 8, 9 and 11 come from
+the job scripts that these two were reduced from.
 
-Not covered: a task that Slurm starts again after a node failure, and a sample sheet with
-commas inside a field.
+Not covered: a task that Slurm starts again after a node failure, a work root that fills
+while tasks run, and a sample sheet with commas inside a field.
