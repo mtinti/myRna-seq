@@ -17,8 +17,10 @@ CRAM_SINGLE quality_fail_flag_changed: as expected. Failed checks: alignments
 CRAM_SINGLE read_made_secondary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_SINGLE read_made_supplementary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_SINGLE tag_changed: as expected. Failed checks: alignments
+CRAM_SINGLE text_tag_changed: as expected. Failed checks: alignments
 CRAM_SINGLE missing_index: as expected. Failed checks: index
 CRAM_SINGLE index_of_another_file: as expected. Failed checks: index
+CRAM_SINGLE stale_index: as expected. Failed checks: index
 CRAM_PAIRED original: as expected. Failed checks: none
 CRAM_PAIRED unchanged: as expected. Failed checks: none
 CRAM_PAIRED truncated: as expected. Failed checks: file_end,index,read_count,read_content,alignments
@@ -38,9 +40,13 @@ CRAM_PAIRED quality_fail_flag_changed: as expected. Failed checks: alignments
 CRAM_PAIRED read_made_secondary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_PAIRED read_made_supplementary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_PAIRED tag_changed: as expected. Failed checks: alignments
+CRAM_PAIRED text_tag_changed: as expected. Failed checks: alignments
 CRAM_PAIRED missing_index: as expected. Failed checks: index
 CRAM_PAIRED index_of_another_file: as expected. Failed checks: index
+CRAM_PAIRED stale_index: as expected. Failed checks: index
 CRAM_PAIRED mate_flags_exchanged: as expected. Failed checks: read_content,alignments
+CRAM_PAIRED mate_place_changed: as expected. Failed checks: alignments
+CRAM_PAIRED template_length_changed: as expected. Failed checks: alignments
 CRAM_NANOPORE original: as expected. Failed checks: none
 CRAM_NANOPORE unchanged: as expected. Failed checks: none
 CRAM_NANOPORE truncated: as expected. Failed checks: file_end,index,read_count,read_content,alignments
@@ -60,8 +66,10 @@ CRAM_NANOPORE quality_fail_flag_changed: as expected. Failed checks: alignments
 CRAM_NANOPORE read_made_secondary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_NANOPORE read_made_supplementary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_NANOPORE tag_changed: as expected. Failed checks: alignments
+CRAM_NANOPORE text_tag_changed: as expected. Failed checks: alignments
 CRAM_NANOPORE missing_index: as expected. Failed checks: index
 CRAM_NANOPORE index_of_another_file: as expected. Failed checks: index
+CRAM_NANOPORE stale_index: as expected. Failed checks: index
 CRAM_NANOPORE secondary_removed: as expected. Failed checks: read_count,alignments
 CRAM_NANOPORE supplementary_removed: as expected. Failed checks: read_count,alignments
 CRAM_MERGED original: as expected. Failed checks: none
@@ -83,9 +91,13 @@ CRAM_MERGED quality_fail_flag_changed: as expected. Failed checks: alignments
 CRAM_MERGED read_made_secondary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_MERGED read_made_supplementary: as expected. Failed checks: read_count,read_content,alignments
 CRAM_MERGED tag_changed: as expected. Failed checks: alignments
+CRAM_MERGED text_tag_changed: as expected. Failed checks: alignments
 CRAM_MERGED missing_index: as expected. Failed checks: index
 CRAM_MERGED index_of_another_file: as expected. Failed checks: index
+CRAM_MERGED stale_index: as expected. Failed checks: index
 CRAM_MERGED mate_flags_exchanged: as expected. Failed checks: read_content,alignments
+CRAM_MERGED mate_place_changed: as expected. Failed checks: alignments
+CRAM_MERGED template_length_changed: as expected. Failed checks: alignments
 workflow alignment_moved (CRAM_PAIRED): as expected. Exit code of snakemake 1, BAM files of the run tag before 3, after 3
 workflow changed_cram_with_the_old_report (CRAM_PAIRED): as expected. Exit code of snakemake 1, BAM files of the run tag before 3, after 3
 workflow report_says_fail (CRAM_SINGLE): as expected. Exit code of snakemake 1, BAM files of the run tag before 3, after 3

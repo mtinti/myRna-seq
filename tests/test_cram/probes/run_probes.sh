@@ -94,6 +94,13 @@ make_copy() { # <run tag> <damage> <folder>
             samtools view -C -T "$OTHER_GENOME" -o "$copy" "$BAM" 2> "$folder/write.err" && samtools index "$copy" ;;
         missing_index)
             cp "$original" "$copy" ;;
+        stale_index)
+            # The index of an earlier CRAM of the same run tag, which held one read more
+            # on another sequence than the one that the check reads through the index.
+            samtools view -h -T "$GENOME" "$original" | "$PYTHON" "$DAMAGE" read_removed > "$folder/damaged.sam" &&
+            samtools view -C -T "$GENOME" -o "$folder/other.cram" "$folder/damaged.sam" && samtools index "$folder/other.cram" &&
+            cp "$original" "$copy" && cp "$folder/other.cram.crai" "$copy.crai" &&
+            rm -f "$folder/damaged.sam" "$folder/other.cram" "$folder/other.cram.crai" ;;
         index_of_another_file)
             local other=CRAM_NANOPORE
             [[ "$tag" == CRAM_NANOPORE ]] && other=CRAM_PAIRED
@@ -163,21 +170,26 @@ for tag in CRAM_SINGLE CRAM_PAIRED CRAM_NANOPORE CRAM_MERGED; do
     probe "$tag" alignment_moved alignments none
     probe "$tag" cigar_changed alignments none
     probe "$tag" mapping_quality_changed alignments none
-    # samtools checksum does not see the next four flags. The md5 sum of names and
-    # flags in the check alignments does.
+    # samtools checksum does not see the next four flags. The md5 sum of the first nine
+    # fields in the check alignments does.
     probe "$tag" duplicate_flag_changed alignments none
     probe "$tag" quality_fail_flag_changed alignments none
     probe "$tag" read_made_secondary read_count,read_content,alignments none
     probe "$tag" read_made_supplementary read_count,read_content,alignments none
     probe "$tag" tag_changed alignments none
+    probe "$tag" text_tag_changed alignments none
     probe "$tag" missing_index index none
     probe "$tag" index_of_another_file index none
+    probe "$tag" stale_index index none
     if [[ "$tag" == CRAM_NANOPORE ]]; then
         # A secondary or supplementary record is not a read, so the sums over the reads stay.
         probe "$tag" secondary_removed read_count,alignments index
         probe "$tag" supplementary_removed read_count,alignments index
     elif [[ "$tag" != CRAM_SINGLE ]]; then
         probe "$tag" mate_flags_exchanged read_content,alignments none
+        probe "$tag" mate_place_changed alignments none
+        # samtools checksum does not see a changed template length either.
+        probe "$tag" template_length_changed alignments none
     fi
 done
 

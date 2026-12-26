@@ -24,13 +24,17 @@ Damages:
   read_made_secondary       the first placed read is flagged as a secondary record
   read_made_supplementary   the first placed read is flagged as a supplementary record
   tag_changed               the alignment score (tag AS) of the first placed read is lowered by one
+  text_tag_changed          the first tag with a letter or a text of the first placed read is changed
+                            (not MD, RG, PG or SA)
+  mate_place_changed        the mate of the first placed read with a placed mate starts one base later
+  template_length_changed   the template length of the same read is one base longer
   secondary_removed         the first secondary record is left out
   supplementary_removed     the first supplementary record is left out
 """
 import re
 import sys
 
-UNPLACED, REVERSE, FIRST, SECOND, SECONDARY, QUALITY_FAIL, DUPLICATE, SUPPLEMENTARY = 0x4, 0x10, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800
+UNPLACED, MATE_UNPLACED, REVERSE, FIRST, SECOND, SECONDARY, QUALITY_FAIL, DUPLICATE, SUPPLEMENTARY = 0x4, 0x8, 0x10, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800
 
 
 def is_read(flag):
@@ -107,6 +111,21 @@ def main():
         for position, tag in enumerate(record):
             if position >= 11 and tag.startswith("AS:i:"):
                 record[position] = f"AS:i:{int(tag[5:]) - 1}"
+    elif damage == "text_tag_changed":
+        def text_tags(index):
+            return [position for position, tag in enumerate(fields[index]) if position >= 11
+                    and tag[:2] not in ("MD", "RG", "PG", "SA") and tag[3:5] in ("A:", "Z:")]
+        index = first(lambda index, flag: is_placed_read(flag) and text_tags(index))
+        record = fields[index]
+        position = text_tags(index)[0]
+        if record[position][3] == "A":
+            record[position] = record[position][:5] + ("X" if record[position][5] != "X" else "Y")
+        else:
+            record[position] += "X"
+    elif damage in ("mate_place_changed", "template_length_changed"):
+        record = fields[first(lambda index, flag: is_placed_read(flag) and flag & 1 and not flag & MATE_UNPLACED)]
+        field = 7 if damage == "mate_place_changed" else 8
+        record[field] = str(int(record[field]) + 1)
     elif damage == "secondary_removed":
         del fields[first(lambda index, flag: flag & SECONDARY)]
     elif damage == "supplementary_removed":

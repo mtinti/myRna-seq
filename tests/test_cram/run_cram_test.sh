@@ -16,6 +16,8 @@
 #                     is left of the alignment, and it holds every read.
 #   6. A failed check keeps the BAM: the CRAM of one sample of run "kept" is cut short,
 #      and the workflow runs again with cleanup_processing on.
+#   7. The remedy that the message gives: the folder of the damaged CRAM is removed and
+#      the workflow runs again. It writes a new CRAM and finishes.
 #
 # The script needs samtools to read the CRAM files. It takes the one in SAMTOOLS, or on the
 # PATH, or in the conda environments that Snakemake made in .snakemake/conda.
@@ -168,6 +170,25 @@ PY
         echo "PASS  the report of the failed checks is kept as cram_check.failed.tsv"
     else
         echo "FAIL  no cram_check.failed.tsv next to the CRAM of $SAMPLE"
+        failed=1
+    fi
+
+    echo "== The remedy of the message: remove the folder of the CRAM and run again"
+    if grep -q "To write the CRAM file again, remove the folder $OUT/kept/processing/$SAMPLE/cram and start the workflow again" "$OUT/snakemake_failed_check.log"; then
+        echo "PASS  the message says how to write the CRAM again"
+    else
+        echo "FAIL  the message does not say how to write the CRAM again"
+        failed=1
+    fi
+    rm -rf "$OUT/kept/processing/$SAMPLE/cram"
+    if run_pipeline "$OUT/kept/processing" "$OUT/failed_check/results" "write_cram=True copy_bam=False cleanup_processing=True" "$@" > "$OUT/snakemake_after_the_remedy.log" 2>&1; then
+        echo "PASS  the workflow finishes after the folder of the damaged CRAM was removed"
+        "$PYTHON" tests/test_cram/check_cram_results.py --results "$OUT/failed_check/results" \
+            --processing "$OUT/kept/processing" --write-cram on --copy-bam off --cleanup on \
+            --samtools "$(find_samtools)" || failed=1
+    else
+        echo "FAIL  the workflow ended with an error after the folder of the damaged CRAM was removed"
+        tail -n 40 "$OUT/snakemake_after_the_remedy.log"
         failed=1
     fi
 fi

@@ -18,6 +18,10 @@ quality_fail_flag_changed	alignments	none	alignments	1	as expected
 read_made_secondary	read_count,read_content,alignments	none	read_count,read_content,alignments	1	as expected
 read_made_supplementary	read_count,read_content,alignments	none	read_count,read_content,alignments	1	as expected
 tag_changed	alignments	none	alignments	1	as expected
+text_tag_changed	alignments	none	alignments	1	as expected
 missing_index	index	none	index	1	as expected
 index_of_another_file	index	none	index	1	as expected
+stale_index	index	none	index	1	as expected
 mate_flags_exchanged	read_content,alignments	none	read_content,alignments	1	as expected
+mate_place_changed	alignments	none	alignments	1	as expected
+template_length_changed	alignments	none	alignments	1	as expected
