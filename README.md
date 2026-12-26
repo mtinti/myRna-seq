@@ -153,6 +153,9 @@ snakemake --cores 8
 
 ### Running with Singularity
 
+For a cluster with the Slurm scheduler, see `CLUSTER_SLURM_INSTRUCTIONS.md` and the job scripts
+`submit_snakemake_slurm.sh` and `submit_snakemake_slurm_array.sh`.
+
 When running with Singularity on shared HPC filesystems, the container needs
 access to the full host paths used by the workflow. Use absolute paths in your
 configuration and bind the project directory when launching Snakemake.
