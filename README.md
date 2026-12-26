@@ -15,6 +15,7 @@ This workflow powered the [Meta-Analysis of VSG Expression](https://vsgs-web-ser
 - **Quality control**: Comprehensive QC with fastp, samtools, and Qualimap
 - **Run tag grouping**: Combine multiple samples for joint analysis
 - **Checksum verification**: Ensure data integrity
+- **CRAM files**: Optional CRAM file of each sample, checked against the BAM file and the reads before a BAM file is removed
 - **Containerized**: Singularity support
 - **Benchmarking**: Detailed performance metrics
 - **Modular design**: Rules are automatically included based on your data
@@ -235,6 +236,24 @@ The script passes its arguments on to Snakemake. It ends with `Strand test: pass
 exit code 0, or with `Strand test: FAILED` and exit code 1. See
 `tests/test_strand/README.md` for the design of the data and the expected counts.
 
+### CRAM test
+
+A third test dataset checks the `write_cram` setting. It has reads with one place in the
+genome, with two places and with none, reads that fastp removes, and long reads made of
+two parts. Four run tags cover single-end, paired-end and nanopore reads and a run tag of
+two samples. The script runs the whole pipeline with `write_cram` off and on, compares
+every CRAM file with the reads and places that the data were made with, and checks which
+BAM files are left. It then cuts a CRAM file short and checks that the workflow stops and
+keeps the BAM files:
+
+```bash
+bash tests/test_cram/run_cram_test.sh --use-conda
+```
+
+The script passes its arguments on to Snakemake. It ends with `CRAM test: passed` and exit
+code 0, or with `CRAM test: FAILED` and exit code 1. See `tests/test_cram/README.md` for
+the design of the data, the expected values and the probes that damage a CRAM file.
+
 ## Sample CSV Format
 
 Your `samples.csv` file should include these columns:
@@ -348,6 +367,7 @@ copy_bam: false          # Whether to copy BAM files to results
 copy_benchmarks: true    # Whether to copy benchmark files
 copy_logs: true          # Whether to copy log files
 cleanup_processing: false  # Remove processing directory and reference after completion
+write_cram: false        # true: write a checked CRAM file of each sample (see "CRAM Files" below)
 
 # Container support
 singularity_image: "/path/to/container.sif"
@@ -481,6 +501,127 @@ as the next run. The check of a sample or merged group that you ask for by name 
 name stops only with Snakemake versions that build the job graph before they unlock. It
 changes no result in either case.
 
+### CRAM Files
+
+**`write_cram`** adds a CRAM file of each sample to the results. The setting is optional
+and off by default. A config file without it gives the same output as before the setting
+existed.
+
+A CRAM file holds the same records as a BAM file in less space, because it stores each
+read as its differences from the reference. With `write_cram: true` the workflow writes
+the BAM file after duplicate marking as CRAM, against the FASTA file in `reference_fasta`.
+Nanopore samples skip duplicate marking, so their CRAM comes from the merged BAM file. No
+record is left out: the CRAM holds the reads without a place in the genome too. A run tag
+with several samples gets one CRAM file, as it gets one BAM file.
+
+The results of each sample get four more files:
+
+```
+results/{sample_or_run_tag}/
+├── {sample}.cram            # All records of the BAM file after duplicate marking
+├── {sample}.cram.crai       # Index of the CRAM file
+├── {sample}.cram.md5        # md5 sum of the CRAM file that passed the checks
+└── cram_check.tsv           # One line per check: name, pass, detail
+```
+
+The md5 file has the format of `md5sum`. Run `md5sum -c {sample}.cram.md5` in the folder
+to check a copy of the CRAM file.
+
+**The checks.** The CRAM file must pass six checks. In the list below, a record is one
+line of the BAM or CRAM file. A read is a record that is neither secondary nor
+supplementary, so each read of the FASTQ files has one.
+
+| Check | What must hold |
+|-------|----------------|
+| `file_end` | `samtools quickcheck` finds the header and the end-of-file marker. The file did not change while it was checked. |
+| `index` | The index has the content of a new index of the CRAM. One sequence, read through the index, gives as many records from the CRAM as from the BAM. |
+| `read_count` | The CRAM holds as many records as the BAM, and as many reads as the FASTQ files that the aligner read. |
+| `read_content` | `samtools checksum` gives the same sums for the reads of the CRAM and for those FASTQ files. |
+| `reference` | Every sequence in the CRAM header has the name, the length and the md5 sum of the sequence in `reference_fasta` and in the copy that the aligner used. |
+| `alignments` | `samtools checksum` over all fields gives the same sums for the CRAM and for the BAM. The first nine fields of all records, in file order, have the same md5 sum in both files. |
+
+`read_content` compares the CRAM with the reads, not with the BAM. It covers the name, the
+bases, the qualities and the flags "paired", "first read" and "second read" of every read.
+
+- The FASTQ files are the ones that the aligner read: the files after fastp for
+  paired-end and single-end samples, the input files for nanopore samples. A read that
+  fastp removed is not in the CRAM.
+- The order of the reads does not count, so the sorted CRAM can be compared with the
+  unsorted FASTQ files.
+- A read on the reverse strand is turned back before it is summed.
+- Secondary and supplementary records are left out, so each read counts once. minimap2
+  writes a supplementary record with only part of the bases (hard clipping). The primary
+  record holds the whole read.
+- The name is compared as the aligners write it: the name line up to the first space or
+  tab and, for a pair, without `/1` or `/2` at its end. The rest of the name line is not
+  in the BAM, so it is not in the CRAM either.
+
+`alignments` compares the CRAM with the BAM, record by record and in file order: flag,
+bases, qualities, name, sequence, position, mapping quality, CIGAR, the place of the
+mate, and the tags. The tags `MD` and `NM` are left out, because samtools computes them
+from the reference when it reads a CRAM. The first nine fields are name, flag, sequence
+name, position, mapping quality, CIGAR, and the sequence name, the position and the
+template length of the mate. The check compares them a second time, as `samtools view`
+prints them, because the sums of `samtools checksum` 1.22 and 1.23 do not change with
+the template length or with the flags "secondary", "fails quality checks", "duplicate"
+and "supplementary".
+
+The checks need samtools 1.22 or newer, which has `samtools checksum`. `envs/samtools.yaml`
+and the container provide it.
+
+**When a check fails.** The workflow stops. The message names the checks that failed and
+the file with their details, `cram_check.failed.tsv` in `processing/{run_tag}/cram/`. No
+BAM file is removed, and the results get no CRAM file. To write the CRAM file again,
+remove the folder `processing/{run_tag}/cram` and start the workflow again. When the new
+CRAM file fails the same check, look at the details: `read_count` and `read_content` also
+fail when the BAM file does not hold the reads of the FASTQ files.
+
+**`write_cram`, `copy_bam` and `cleanup_processing`.** The three settings are independent.
+`write_cram` alone removes nothing. `cleanup_processing` removes the processing folders of
+a sample, and with them every BAM file of the sample, after its results are copied. With
+`write_cram: true` it does so only after the CRAM file passed the six checks and the copy
+in the results has the md5 sum of the checked file.
+
+| `write_cram` | `copy_bam` | `cleanup_processing` | Results hold | Processing folder holds | BAM files removed |
+|--------------|------------|----------------------|--------------|-------------------------|-------------------|
+| false | false | false | neither | every BAM | none |
+| false | true | false | BAM | every BAM | none |
+| false | false | true | neither | nothing | all, without a check. The alignment is gone |
+| false | true | true | BAM | nothing | those in the processing folder |
+| true | false | false | CRAM | every BAM, and the CRAM | none |
+| true | true | false | CRAM and BAM | every BAM, and the CRAM | none |
+| true | false | true | CRAM | nothing | all, after the CRAM passed its checks |
+| true | true | true | CRAM and BAM | nothing | those in the processing folder, after the CRAM passed its checks |
+
+"BAM" in the results is the BAM file that the CRAM is written from, with its index: the
+file after duplicate marking, or the merged BAM file of a nanopore sample. "CRAM" stands
+for the four files above.
+
+The rule `copy_results` is the only rule that removes a BAM file. It runs for a sample
+after the quality control, the coverage tracks, the counts, the RPKM tables, the strand
+check and the CRAM checks of that sample have finished. So no rule reads a BAM file that
+was removed.
+
+**Reading the CRAM file.** samtools needs the reference to read a CRAM file. Keep the
+FASTA file of the run, and name it when the path has changed:
+
+```bash
+samtools view -T reference/genome/genome.fa results/sample_A/sample_A.cram | head
+samtools view -b -T reference/genome/genome.fa -o sample_A.bam results/sample_A/sample_A.cram
+```
+
+The header of the CRAM file records the path of the FASTA file (`UR`) and the md5 sum of
+each sequence (`M5`). samtools refuses a FASTA file whose sequences have other md5 sums.
+
+**Limits.**
+
+- `write_cram: true` together with `remove_duplicates: true` stops the workflow at the
+  start. That BAM file lacks the removed reads, so its CRAM could not hold every read.
+- Any value other than `true` or `false` stops the workflow at the start.
+- The workflow skips a sample whose results exist. With `write_cram: true` a sample counts
+  as finished only when its results hold the four CRAM files, so the workflow processes a
+  sample again when its results have none.
+
 ## Output Structure
 
 ```
@@ -490,6 +631,8 @@ results/
 │   ├── {sample}_unique.bw                 # Coverage track (unique reads)
 │   ├── {sample}_counts_*_all.txt          # Feature counts (all reads)
 │   ├── {sample}_counts_*_unique.txt       # Feature counts (unique reads)
+│   ├── {sample}.cram                      # CRAM file with index and md5 sum (with write_cram)
+│   ├── cram_check.tsv                     # Report of the CRAM checks (with write_cram)
 │   ├── qc/                                # Quality control reports
 │   │   ├── fastp/                         # fastp reports (if applicable)
 │   │   ├── flagstat/                      # samtools flagstat
@@ -505,7 +648,8 @@ results/
 
 If `cleanup_processing` is enabled, the pipeline removes each sample's processing
 directory after the results are copied. The `processing/reference` directory is
-also removed at the end of the run.
+also removed at the end of the run. The BAM files are in the processing directory: see
+"CRAM Files" for how to keep the alignment.
 
 ## Run Tags and Sample Grouping
 
