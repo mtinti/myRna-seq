@@ -57,16 +57,30 @@ def make_call(sense, antisense):
 
 
 def write_summary(sense_summary, antisense_summary, out_path):
-    """Write the strand summary table from the two summary files of featureCounts."""
+    """Write the strand summary table from the two summary files of featureCounts.
+
+    The table gets its name only when it is whole, so a stopped run leaves no half table. An
+    entry that a stopped run left at the temporary name is removed, never written through.
+    """
     sense = read_assigned(sense_summary)
     antisense = read_assigned(antisense_summary)
     share, call = make_call(sense, antisense)
     out_dir = os.path.dirname(out_path)
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as out:
-        out.write(HEADER + "\n")
-        out.write(f"{sense}\t{antisense}\t{share:.4f}\t{call}\n")
+    part_path = f"{out_path}.part"
+    if os.path.lexists(part_path):
+        os.remove(part_path)
+    out = open(part_path, "x", encoding="utf-8")
+    try:
+        with out:
+            out.write(HEADER + "\n")
+            out.write(f"{sense}\t{antisense}\t{share:.4f}\t{call}\n")
+        os.replace(part_path, out_path)
+    except BaseException:
+        if os.path.lexists(part_path):
+            os.remove(part_path)
+        raise
     return sense, antisense, share, call
 
 

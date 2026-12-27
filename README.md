@@ -399,6 +399,9 @@ results/{sample_or_run_tag}/strand/
 └── strand_summary.tsv                     # Assigned reads each way, share, call
 ```
 
+While the workflow copies these five files, it uses their names with `.part` at the end in
+the same folder. It replaces a file or link that has such a name.
+
 `strand_summary.tsv` has one line with four columns: the reads assigned with `-s 1`
 (`assigned_first_read_sense`), the reads assigned with `-s 2`
 (`assigned_first_read_antisense`), the share assigned with `-s 2` (`share_antisense`),
@@ -415,11 +418,65 @@ The strand check does not change the main count tables. They follow `strandednes
 typical use is one run with `strand_check: true` on a few samples, then the full run with
 the `strandedness` that the summary gives.
 
-The workflow skips a sample whose results exist. After you change `strandedness`, use a
-new `results_dir` or remove the old results, otherwise finished samples keep their old
-counts. With `strand_check: true` a sample counts as finished only when its
-`strand_summary.tsv` exists, so the workflow processes a sample again when its results
-have no strand folder.
+The workflow skips a sample whose results exist. After you change `strandedness`, use a new
+`results_dir`, and a new `processing_dir` when you kept the processing files. In the old
+folders a sample that the workflow skips keeps its old counts. For a sample that it
+processes, the workflow stops at the start when the results or the processing folder hold
+counts that were made with another `strandedness`.
+
+With `strand_check: true` the workflow processes again each selected sample or merged group
+whose results have no `strand/strand_summary.tsv`. When the processing folder was cleaned
+up, it starts from the reads and replaces the counts, RPKM tables and coverage tracks of
+that sample or merged group. Run the workflow without a target name for this. Snakemake does
+nothing when you ask for `copy_complete_all.txt` by name and that file exists.
+
+The workflow does not replace counts in the results that were made with another
+`strandedness`. It stops at the start and names the count tables. You can go on in two ways:
+
+- Set `strandedness` to the value of the old counts. The run then adds the strand check or
+  makes the missing results, and the counts keep that strandedness. The message gives the
+  value. It also names the samples to select when this value does not fit all samples of the
+  run, and the files and folders to move aside first:
+  - `copy_complete.txt` of a sample or merged group that lost a result. While this file and the
+    strand summary, when `strand_check` is on, exist, the workflow does not make the missing
+    result again.
+  - The processing folder of a sample or merged group, when the counts there have another
+    `strandedness` than the old counts.
+- Use a new `results_dir`, and also a new `processing_dir` when you kept the processing
+  files. The old results then stay as they are.
+
+The first way does not help when the workflow cannot read the strandedness of a count table,
+or when the two count tables of a sample or merged group disagree. Use the second way then, or
+move the results folder of that sample or merged group aside. The message names the folder,
+and also the processing folder when the counts there do not fit the requested `strandedness`.
+The workflow then makes these results again with the requested `strandedness`.
+
+The counts are also protected when you ask by name for `copy_complete.txt` or
+`strand/strand_summary.tsv` of a finished sample or merged group. The workflow then stops while
+Snakemake builds the job graph, before the first job runs. The results stay as they are. In the
+processing folder only the copies of the reference files can be new. The workflow also stops
+when the copy would have nothing to do. The message names the same two ways, with these
+differences:
+
+- With the `strandedness` of the old counts, the workflow copies the processing files again when
+  their counts fit. Otherwise leave the target name out. The old counts then stay.
+- With a new `results_dir`, begin the target name with that folder.
+
+List all members of a merged group in the sample sheet when you turn the strand check on for
+its results. The workflow does not compare the sheet with the members of the old results. When
+the sheet lists only some members, it makes the merged group from these members and replaces
+the results. `copy_complete.txt` of the merged group names the old members, unless the merged
+group has the name of its first member.
+
+The workflow stops at the start when a strand folder in the results holds a
+`strand_summary.tsv` and one of the five files, the summary included, is missing or empty.
+The message names the folders to move aside.
+
+Every check at the start also stops `snakemake --unlock` and `snakemake --dry-run`. This holds
+for the checks of `selected_samples`, of the counts in the results, of the processing folder
+and of the strand folders. Do what the message says first, then unlock with the same settings
+as the next run. The check of a sample or merged group that you ask for by name stops the two
+commands too, when you give them the target name.
 
 ## Output Structure
 

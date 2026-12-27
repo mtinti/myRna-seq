@@ -21,7 +21,12 @@ from sample_utils import (
     find_kept_merges_of_other_samples,
     describe_kept_merges,
     find_kept_counts_of_another_strandedness,
-    describe_kept_counts
+    describe_kept_counts,
+    find_finished_counts_of_another_strandedness,
+    describe_finished_counts,
+    get_strand_table_names,
+    find_broken_strand_folders,
+    describe_broken_strand_folders
 )
 
 # Import configuration
@@ -153,6 +158,16 @@ for sample in SAMPLES:
         EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
 
 if workflow.is_main_process:
+    # Results of an earlier run that this run would replace. The rule all takes its run tags from
+    # the same list. A target name can add a finished run tag, and check_results_to_replace in results.smk
+    # checks that one. This check comes before those of the processing folder, because the user may
+    # go on with the old strandedness and then needs the kept files.
+    finished_counts = find_finished_counts_of_another_strandedness(
+        config, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES
+    )
+    if finished_counts:
+        stop_workflow(describe_finished_counts(
+            config, finished_counts, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES))
     # Files of an earlier run in the processing folder. Without usable records Snakemake would
     # copy them as they are, and the sample marker would name other samples or another strandedness.
     kept_merges = find_kept_merges_of_other_samples(config, EFFECTIVE_SAMPLES_TO_PROCESS, RUN_TAG_SAMPLES)
@@ -163,6 +178,11 @@ if workflow.is_main_process:
     )
     if kept_counts:
         stop_workflow(describe_kept_counts(config, kept_counts))
+    # Snakemake sees that a strand summary exists and would not make the files next to it again.
+    if config["strand_check"]:
+        broken_folders = find_broken_strand_folders(config, SAMPLES_DF, RUN_TAG_SAMPLES)
+        if broken_folders:
+            stop_workflow(describe_broken_strand_folders(config, broken_folders))
 
 # Initialize the directory structure. The checks above come first, so a refused run writes nothing.
 try:
@@ -334,7 +354,9 @@ rule all:
     input:
         # Only need to wait for results copying completion
         # Cleanup happens as part of the copy_results rule now
-        get_results_path("copy_complete_all.txt") if EFFECTIVE_SAMPLES_TO_PROCESS else []
+        get_results_path("copy_complete_all.txt") if EFFECTIVE_SAMPLES_TO_PROCESS else [],
+        # The strand summary of each run tag to process, so that old markers cannot hide a missing one
+        get_strand_summary_results(EFFECTIVE_SAMPLES_TO_PROCESS)
 
 # Define the complete workflow steps for logging
 workflow_steps = [

@@ -5,8 +5,11 @@ import gzip
 import os
 import pandas as pd
 import shutil
+import stat
 
-from count_strandedness import find_count_table_problems
+from count_strandedness import (
+    MISSING, UNCLEAR, describe_count_table, find_count_table_problems, read_main_count_tables,
+)
 
 def ensure_directories_exist(config):
     """Create the necessary directory structure for the pipeline"""
@@ -553,6 +556,188 @@ def describe_kept_counts(config, kept_counts):
     lines.append(
         "The workflow then counts again. It also repeats the other steps after the merge, such as "
         "duplicate marking, QC and coverage. When the merged alignments are gone too, it starts from the reads."
+    )
+    return "\n".join(lines)
+
+def find_finished_counts_of_another_strandedness(config, run_tags, samples_df, run_tag_samples):
+    """Return the run tags whose count tables in the results were not made with the requested strandedness.
+
+    run_tags are the run tags whose results this run would replace. The result maps each run tag to {path: strandedness or UNCLEAR} of all its main count tables,
+    also of one that fits, because two tables that disagree are a problem together.
+    """
+    found = {}
+    for run_tag in run_tags:
+        tables = read_main_count_tables(
+            os.path.join(config['results_dir'], str(run_tag)), run_tag,
+            get_count_table_kind(run_tag, samples_df, run_tag_samples),
+        )
+        tables = {path: value for path, value in tables.items() if value != MISSING}
+        if any(value != config["strandedness"] for value in tables.values()):
+            found[run_tag] = tables
+    return found
+
+def describe_finished_counts(config, finished_counts, run_tags, samples_df, run_tag_samples, asked_by_name=False):
+    """Return the message for count tables in the results that this run would replace with other counts.
+
+    run_tags are all run tags whose samples are selected or whose results this run writes. A
+    setting that helps one of them can be wrong for another one, so the message then also names
+    the samples to select. asked_by_name says that the user named a target of the copy to the
+    results. The start check stops the other runs.
+    """
+    def processing_folders_without_counts_of(strandedness, tags, missing_is_a_problem=False):
+        folders = {tag: os.path.join(config['processing_dir'], str(tag)) for tag in tags}
+        return [folder for tag, folder in folders.items() if find_count_table_problems(
+            folder, tag, get_count_table_kind(tag, samples_df, run_tag_samples), strandedness, missing_is_a_problem)]
+
+    old_values = {}
+    without_a_value = []
+    for run_tag, tables in finished_counts.items():
+        values = set(tables.values())
+        if len(values) == 1 and UNCLEAR not in values:
+            folder = os.path.join(config['results_dir'], str(run_tag))
+            lacks_strand_check = config["strand_check"] and not os.path.exists(os.path.join(folder, "strand", "strand_summary.tsv"))
+            old_values.setdefault((values.pop(), lacks_strand_check), []).append(run_tag)
+        else:
+            without_a_value.append(run_tag)
+
+    lines = [f"ERROR: Cannot replace the counts in the results of these run tags: {join_names(finished_counts)}."]
+    lines.append(f"This run asks for strandedness {config['strandedness']}. The results hold these count tables:")
+    for tables in finished_counts.values():
+        lines.extend(f"  {describe_count_table(path, value)}" for path, value in tables.items())
+    if asked_by_name:
+        # The reference files are already in the processing folder at this moment.
+        lines.append(
+            "A target that you named lets the workflow copy new results over these tables. The workflow stopped "
+            "before the first job, and the results stay as they are. You can go on in one of these ways:"
+        )
+    else:
+        lines.append(
+            "The workflow stopped before it changed the results or the processing folder. You can go on in one of these ways:"
+        )
+    for (value, lacks_strand_check), tags in sorted(old_values.items()):
+        way = f"Set strandedness to {value}"
+        if len(tags) < len(run_tags):
+            if all(tag in run_tag_samples for tag in tags):
+                samples = ",".join(str(sample) for tag in tags for sample in run_tag_samples[tag])
+            else:
+                samples = f"the samples of {join_names(tags)}"
+            way += f" and selected_samples to {samples}"
+        if asked_by_name:
+            # Without the target name the workflow skips a finished run tag. With it the run can only
+            # copy: the Snakefile includes the counting rules for unfinished run tags only.
+            folders = processing_folders_without_counts_of(value, tags, missing_is_a_problem=True)
+            if folders:
+                lines.append(
+                    f"  - {way}. Leave the target name out, because {join_names(folders)} does not hold the two count "
+                    f"tables with strandedness {value}. The counts in the results then keep strandedness {value}."
+                )
+                continue
+            if len(tags) < len(run_tags):
+                way += f". Name only targets of {join_names(tags)}"
+            effect = "can then copy the results again"
+        elif lacks_strand_check:
+            effect = "then adds the strand check and writes the other results again"
+        else:
+            effect = "then makes the missing results"
+            # The rule all asks only for copy_complete.txt and the strand summary. When they exist,
+            # Snakemake makes no other result of the run tag again.
+            markers = [os.path.join(config['results_dir'], str(tag), "copy_complete.txt") for tag in tags]
+            markers = [path for path in markers if os.path.exists(path)]
+            if markers:
+                way += (f". Move {join_names(markers)} aside, because the workflow does not make a missing result again "
+                        "while copy_complete.txt exists")
+        folders = processing_folders_without_counts_of(value, tags)
+        if folders:
+            way += f". Move {join_names(folders)} aside, because the counts there do not have strandedness {value}"
+        lines.append(f"  - {way}. The run {effect}, and the counts keep strandedness {value}.")
+    # A target name can hold a run tag whose samples are not selected. Then no rule makes its files.
+    not_selected = [tag for tag in finished_counts if tag not in run_tag_samples]
+    select = f"Select the samples of {join_names(not_selected)} too. " if not_selected else ""
+    new_target = "Begin the target name with the new results_dir. " if asked_by_name else ""
+    lines.append(
+        "  - Use a new results_dir, and also a new processing_dir when you kept the processing files. "
+        f"{new_target}{select}The old results then stay as they are."
+    )
+    if without_a_value:
+        folders = [os.path.join(config['results_dir'], str(tag)) for tag in without_a_value]
+        folders += processing_folders_without_counts_of(config["strandedness"], without_a_value)
+        lines.append(
+            f"No single strandedness fits the count tables of {join_names(without_a_value)}. Use a new results_dir "
+            f"for these run tags, or move these folders aside and run the workflow again: {join_names(folders)}. "
+            f"{select}The workflow then makes their results with strandedness {config['strandedness']}."
+        )
+    return "\n".join(lines)
+
+def get_strand_table_names(run_tag, kind):
+    """Return the names of the two count tables of the strand check and of their featureCounts summaries.
+
+    kind is 'paired' or 'single', as the count tables of the run tag are named.
+    """
+    tables = [f"{run_tag}_counts_{kind}_all_s{strand_value}.txt" for strand_value in (1, 2)]
+    return [name for table in tables for name in (table, f"{table}.summary")]
+
+def is_whole_file(status):
+    """Return True when the result of os.stat belongs to a regular file that is not empty"""
+    return stat.S_ISREG(status.st_mode) and status.st_size > 0
+
+def find_broken_strand_files(config, run_tag, kind):
+    """Return the paths that make the strand folder of a run tag in the results unusable.
+
+    A path is broken when it is missing, empty or not a regular file next to an existing
+    strand summary. A strand folder that is not a folder is broken too. Without a strand
+    summary the strand check is not made yet, and the result is an empty list.
+    """
+    strand_folder = os.path.join(config['results_dir'], str(run_tag), "strand")
+    summary = os.path.join(strand_folder, "strand_summary.tsv")
+    try:
+        broken = [] if is_whole_file(os.stat(summary)) else [summary]
+    except FileNotFoundError:
+        # A link that leads nowhere is in the way of the strand folder.
+        return [strand_folder] if os.path.islink(strand_folder) and not os.path.exists(strand_folder) else []
+    except NotADirectoryError:
+        # Either the strand folder is a file, or a folder above it is. The copy reports the second case.
+        return [strand_folder] if os.path.lexists(strand_folder) else []
+    except OSError:
+        broken = [summary]
+    for name in get_strand_table_names(run_tag, kind):
+        path = os.path.join(strand_folder, name)
+        try:
+            whole = is_whole_file(os.stat(path))
+        except OSError:
+            whole = False
+        if not whole:
+            broken.append(path)
+    return broken
+
+def find_broken_strand_folders(config, samples_df, run_tag_samples):
+    """Return the run tags with an unusable strand folder in the results, each with its broken paths"""
+    found = {}
+    for run_tag in run_tag_samples:
+        broken = find_broken_strand_files(config, run_tag, get_count_table_kind(run_tag, samples_df, run_tag_samples))
+        if broken:
+            found[run_tag] = broken
+    return found
+
+def describe_broken_strand_folders(config, broken_folders):
+    """Return the message for strand folders in the results that the workflow cannot use"""
+    folders = {run_tag: os.path.join(config['results_dir'], str(run_tag), "strand") for run_tag in broken_folders}
+    not_a_folder = [folder for run_tag, folder in folders.items() if folder in broken_folders[run_tag]]
+    files = [path for paths in broken_folders.values() for path in paths if path not in not_a_folder]
+    lines = [
+        f"ERROR: Cannot use the strand check results of these run tags: {join_names(broken_folders)}.",
+        "The workflow stopped for all selected samples.",
+    ]
+    if files:
+        lines.append("These files belong to a strand_summary.tsv, but they are missing, empty or not a regular file:")
+        lines.extend(f"  {path}" for path in files)
+    if not_a_folder:
+        lines.append("These paths must be folders, but they are not:")
+        lines.extend(f"  {path}" for path in not_a_folder)
+    lines.append("Move these paths out of the results folder and run the workflow again with the same selection:")
+    lines.extend(f"  {folder}" for folder in folders.values())
+    lines.append(
+        "The workflow then processes these run tags again. When the processing folder was cleaned up, it "
+        "starts from the reads and replaces their counts, RPKM tables and coverage tracks."
     )
     return "\n".join(lines)
 

@@ -112,6 +112,87 @@ def test_a_summary_file_without_an_assigned_line_stops_the_summary():
         assert not os.path.exists(os.path.join(folder, "out.tsv")), "a summary table was left behind"
 
 
+def test_an_error_while_the_summary_is_written_leaves_no_half_table_and_no_temporary_file():
+    class FileThatFills:
+        """A file in which the first write works and the second one fails, as on a full disk"""
+
+        def __init__(self, path, *args, **options):
+            self.file = open(path, *args, **options)
+            self.writes = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_error):
+            self.file.close()
+
+        def __iter__(self):
+            return iter(self.file)
+
+        def write(self, text):
+            self.writes += 1
+            if self.writes > 1:
+                raise OSError("No space left on device")
+            self.file.write(text)
+
+    with tempfile.TemporaryDirectory() as folder:
+        for name in ("s1", "s2"):
+            with open(os.path.join(folder, name), "w") as out:
+                out.write("Status\tsample.bam\nAssigned\t5\n")
+        strand_folder = os.path.join(folder, "strand")
+        strand_summary.open = FileThatFills
+        try:
+            strand_summary.write_summary(os.path.join(folder, "s1"), os.path.join(folder, "s2"),
+                                         os.path.join(strand_folder, "strand_summary.tsv"))
+        except OSError as error:
+            assert "No space left" in str(error), error
+        else:
+            raise AssertionError("the error was not reported")
+        finally:
+            del strand_summary.open
+        assert os.listdir(strand_folder) == [], f"files were left behind: {os.listdir(strand_folder)}"
+
+
+def test_the_summary_leaves_no_temporary_file_and_replaces_an_old_table():
+    with tempfile.TemporaryDirectory() as folder:
+        for name in ("s1", "s2"):
+            with open(os.path.join(folder, name), "w") as out:
+                out.write("Status\tsample.bam\nAssigned\t5\n")
+        out_path = os.path.join(folder, "strand", "strand_summary.tsv")
+        for _run in range(2):
+            strand_summary.write_summary(os.path.join(folder, "s1"), os.path.join(folder, "s2"), out_path)
+            assert os.listdir(os.path.dirname(out_path)) == ["strand_summary.tsv"], os.listdir(os.path.dirname(out_path))
+
+
+def test_the_summary_does_not_write_through_a_link_or_stop_on_a_leftover_temporary_file():
+    for leftover in ("link to a file", "link that leads nowhere", "read-only file"):
+        with tempfile.TemporaryDirectory() as folder:
+            source, saved, nowhere, out_path = (os.path.join(folder, name) for name in ("s1", "saved.txt", "nowhere.txt", "strand_summary.tsv"))
+            with open(source, "w") as out:
+                out.write("Status\tsample.bam\nAssigned\t5\n")
+            with open(saved, "w") as out:
+                out.write("keep\n")
+            if leftover == "read-only file":
+                with open(f"{out_path}.part", "w") as out:
+                    out.write("old\n")
+                os.chmod(f"{out_path}.part", 0o444)
+            else:
+                os.symlink(saved if leftover == "link to a file" else nowhere, f"{out_path}.part")
+            old_mask = os.umask(0o022)
+            try:
+                strand_summary.write_summary(source, source, out_path)
+            finally:
+                os.umask(old_mask)
+            with open(saved) as handle:
+                assert handle.read() == "keep\n", "the linked file was changed"
+            assert not os.path.exists(nowhere), "a file was made through the link"
+            assert not os.path.islink(out_path), f"the summary is a link after a {leftover}"
+            assert os.stat(out_path).st_mode & 0o777 == 0o644, "other users cannot read the summary"
+            with open(out_path) as handle:
+                assert handle.read().endswith("5\t5\t0.5000\tunstranded\n"), "the summary is not whole"
+            assert not os.path.lexists(f"{out_path}.part"), "a temporary file was left behind"
+
+
 def test_with_strand_check_on_a_sample_without_strand_summary_is_not_complete():
     import pandas as pd
 

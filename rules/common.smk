@@ -284,12 +284,30 @@ def get_strand_check_summary(run_tag):
         return []
     return [get_processing_path(f"{run_tag}/strand/strand_summary.tsv")]
 
+def get_strand_check_files(run_tag):
+    """Return the four strand tables and the strand summary of a run tag, or an empty list when strand_check is off"""
+    if not config["strand_check"]:
+        return []
+    names = get_strand_table_names(run_tag, get_count_kind(run_tag))
+    return [get_processing_path(f"{run_tag}/strand/{name}") for name in names] + get_strand_check_summary(run_tag)
+
+def get_strand_summary_results(run_tags):
+    """Return the strand summaries of the run tags in the results folder, or an empty list when strand_check is off"""
+    if not config["strand_check"]:
+        return []
+    return [get_results_path(f"{run_tag}/strand/strand_summary.tsv") for run_tag in run_tags]
+
 def get_rpkm_flag(run_tag):
     """Get the appropriate RPKM flag based on run tag type"""
     if is_paired_end(run_tag):
         return get_processing_path(f"{run_tag}/rpkm_paired_complete.flag")
     else:
         return get_processing_path(f"{run_tag}/rpkm_single_complete.flag")
+
+def get_rpkm_tables(run_tag):
+    """Return the RPKM tables of all reads and of the unique reads of a run tag"""
+    kind = get_count_kind(run_tag)
+    return [get_processing_path(f"{run_tag}/{run_tag}_rpkm_{kind}_{reads}.txt") for reads in ("all", "unique")]
 
 def get_markduplicates_flag(wildcards):
     """Get the mark duplicates flag for a run tag or sample."""
