@@ -71,6 +71,24 @@ def test_a_finished_merged_group_without_strand_files_gets_the_strand_check():
                             {"copy_local_paired_files": 2, "featurecounts_paired_strand_check": 2, **STRAND_JOBS})
 
 
+def test_a_new_sample_in_a_finished_project_is_processed():
+    for sheet_tags, name in (({PAIRED: "", SINGLE: ""}, SINGLE), ({SINGLE: "", **GROUP}, "GROUP")):
+        with WorkflowCopy() as copy:
+            sheet = copy.write_sheet(sheet_tags)
+            copy.finish(PAIRED if name == SINGLE else SINGLE, "paired" if name == SINGLE else "single")
+            copy.finish_project()
+            run = copy.dry_run(sheet=sheet)
+            check_scheduled(run, {"merge_bams": 1, "copy_results": 1, "copy_results_all": 1})
+
+
+def test_a_sample_with_a_strand_summary_but_without_a_main_result_and_its_marker_is_processed():
+    with WorkflowCopy() as copy:
+        copy.finish(PAIRED, strand=True, sample_marker=False)
+        copy.finish_project(strand_check=True)
+        os.remove(copy.path(f"results/{PAIRED}/{PAIRED}_unique.bw"))
+        check_scheduled(copy.dry_run(selected=PAIRED, strand_check=True), STRAND_JOBS)
+
+
 def test_only_the_sample_without_strand_files_is_processed_again():
     with WorkflowCopy() as copy:
         copy.finish(PAIRED)
@@ -672,6 +690,33 @@ def finish_and_lose(copy, run_tag, members, strand, lost, processing_with=2):
     os.remove(copy.path(lost))
 
 
+def test_the_advice_for_a_lost_result_brings_it_back():
+    for members, run_tag in NAMED:
+        lost_files = [f"results/{run_tag}/{WorkflowCopy.main_files(run_tag, kind_of(members[0]))[number]}" for number in (1, 3, 4)]
+        for lost in lost_files if run_tag == PAIRED else lost_files[:1]:
+            for strand_check in (False, True):
+                with WorkflowCopy() as copy:
+                    sheet = copy.write_sheet({member: "" if run_tag == member else run_tag for member in members})
+                    finish_and_lose(copy, run_tag, members, strand_check, lost)
+                    marker = marker_and_summary(run_tag)[0]
+                    tables = result_tables(run_tag, kind_of(members[0]), 2)
+                    tables.pop(lost, None)
+                    check_counts_not_replaced(copy, [run_tag], tables, [way_with_the_old_value(2, marker=marker, **MISSING)],
+                                              QUICK_TARGET, sheet=sheet, strand_check=strand_check)
+                    settings = {"sheet": sheet, "strand_check": strand_check, "strandedness": 2}
+                    # Only the marker hides the lost file. The next assertion shows that this step is needed.
+                    run = copy.snakemake(**settings)
+                    assert run.code == 0 and not copy.exists(lost), f"The file of this test comes back without the advice. {run.tail()}"
+                    copy.move_aside(marker)
+                    run = copy.snakemake(**settings)
+                    check_scheduled(run, {"copy_results": 1})
+                    assert copy.exists(lost), f"The run after the advice did not make {lost}. {run.tail()}"
+                    assert copy.exists(marker), "The run did not write the sample marker."
+                    for path in result_tables(run_tag, kind_of(members[0]), 2):
+                        assert copy.read(path) == count_table(2), f"{path} was not made with strandedness 2."
+                    check_nothing_scheduled(copy.dry_run(**settings))
+
+
 def test_the_advice_for_a_lost_result_and_a_missing_strand_summary_brings_both_back():
     with WorkflowCopy() as copy:
         lost = f"results/{PAIRED}/{PAIRED}_unique.bw"
@@ -681,6 +726,45 @@ def test_the_advice_for_a_lost_result_and_a_missing_strand_summary_brings_both_b
         check_scheduled(run, {"copy_results": 1})
         assert copy.exists(lost) and copy.exists(marker_and_summary(PAIRED)[1]), f"The run did not make both files. {run.tail()}"
         assert copy.read(f"results/{PAIRED}/{PAIRED}_counts_paired_all.txt") == count_table(2), "The counts lost their strandedness."
+
+
+def test_the_advice_for_a_lost_result_names_processing_files_of_another_strandedness():
+    with WorkflowCopy() as copy:
+        lost = f"results/{PAIRED}/{PAIRED}_unique.bw"
+        finish_and_lose(copy, PAIRED, [PAIRED], True, lost, processing_with=0)
+        marker, folder = marker_and_summary(PAIRED)[0], f"processing/{PAIRED}"
+        check_counts_not_replaced(copy, [PAIRED], result_tables(PAIRED, "paired", 2),
+                                  [way_with_the_old_value(2, marker=marker, processing=folder, **MISSING)], QUICK_TARGET, selected=PAIRED)
+        settings = {"selected": PAIRED, "strand_check": True, "strandedness": 2}
+        copy.move_aside(marker)
+        assert copy.dry_run(**settings).code == 1, "The processing files of this test do not stop the workflow."
+        copy.move_aside(folder)
+        check_scheduled(copy.dry_run(**settings), {"featurecounts_paired_all": 1, "copy_results": 1})
+
+
+def test_the_advice_names_only_the_markers_that_hide_a_lost_result():
+    with WorkflowCopy() as copy:
+        sheet = copy.write_sheet({PAIRED: "", SINGLE: "", SINGLE_2: "", PAIRED_2: ""})
+        lost = {sample: f"results/{sample}/{sample}_unique.bw" for sample in (PAIRED, SINGLE, SINGLE_2)}
+        finish_and_lose(copy, PAIRED, [PAIRED], True, lost[PAIRED])
+        finish_and_lose(copy, SINGLE, [SINGLE], True, lost[SINGLE])
+        os.remove(copy.path(marker_and_summary(SINGLE)[0]))
+        finish_and_lose(copy, SINGLE_2, [SINGLE_2], False, lost[SINGLE_2])
+        # The samples share the reference. Its files must be older than the files of the first sample.
+        for name in os.listdir(copy.path("processing/reference")):
+            os.utime(copy.path("processing/reference", name), (copy.start, copy.start))
+        tables = {}
+        for sample in lost:
+            tables.update(result_tables(sample, kind_of(sample), 2))
+        ways = [way_with_the_old_value(2, f"{PAIRED},{SINGLE}", marker=marker_and_summary(PAIRED)[0], **MISSING),
+                way_with_the_old_value(2, SINGLE_2)]
+        check_counts_not_replaced(copy, list(lost), tables, ways, QUICK_TARGET, sheet=sheet)
+        copy.move_aside(marker_and_summary(PAIRED)[0])
+        for selected in (f"{PAIRED},{SINGLE}", SINGLE_2):
+            run = copy.snakemake(sheet=sheet, selected=selected, strand_check=True, strandedness=2)
+            check_scheduled(run, {"copy_results": 2 if "," in selected else 1})
+        left = [path for path in lost.values() if not copy.exists(path)]
+        assert not left, f"The runs did not make {left}."
 
 
 def test_a_skipped_sample_with_counts_of_another_strandedness_does_not_stop_the_run():

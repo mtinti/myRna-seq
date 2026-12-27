@@ -355,6 +355,8 @@ rule all:
         # Only need to wait for results copying completion
         # Cleanup happens as part of the copy_results rule now
         get_results_path("copy_complete_all.txt") if EFFECTIVE_SAMPLES_TO_PROCESS else [],
+        # The marker of each run tag to process, so that an old project marker cannot hide a new sample
+        expand(get_results_path("{run_tag}/copy_complete.txt"), run_tag=EFFECTIVE_SAMPLES_TO_PROCESS),
         # The strand summary of each run tag to process, so that old markers cannot hide a missing one
         get_strand_summary_results(EFFECTIVE_SAMPLES_TO_PROCESS)
 

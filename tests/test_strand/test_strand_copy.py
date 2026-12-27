@@ -114,6 +114,40 @@ def test_an_unusable_strand_file_in_the_processing_folder_refuses_the_copy():
                                          "processing folder is missing, empty or not a regular file.")
 
 
+def test_a_refused_copy_says_which_files_are_gone_and_the_next_run_writes_them_again():
+    marker, summary = f"{RESULTS}/copy_complete.txt", f"{STRAND}/strand_summary.tsv"
+    table, strand_table = f"processing/{PAIRED}/{PAIRED}_counts_paired_all.txt", f"{PROCESSING_STRAND}/{FILES[0]}"
+    cases = [  # file that is empty at the time of the copy, strand check, files that are gone, word for them
+        (strand_table, True, {marker, summary}, "copy_complete.txt and strand/strand_summary.tsv", "them"),
+        (table, True, {marker, summary}, "copy_complete.txt and strand/strand_summary.tsv", "them"),
+        (table, False, {marker}, "copy_complete.txt", "it"),
+    ]
+    for path, strand_check, gone, names, them in cases:
+        with WorkflowCopy() as copy:
+            copy.finish(PAIRED, strand=True)
+            copy.finish_project(strand_check=True)
+            # Without a coverage track the sample is processed again.
+            os.remove(copy.path(f"{RESULTS}/{PAIRED}_all.bw"))
+            copy.keep_processing(PAIRED, [PAIRED], strand=True)
+            for old in (marker, summary):
+                # Older than the processing files, so that Snakemake makes both files again
+                os.utime(copy.path(old), (copy.start, copy.start))
+            before = {name: held for name, held in copy.snapshot("results").items() if held}
+            settings = {"selected": PAIRED, "strand_check": strand_check}
+            run = copy.snakemake(hook=(COPY, f"cp -p {path} saved.txt; : > {path}"), **settings)
+            assert run.code == 1, f"The copy did not stop. {run.tail()}"
+            check_note(run, names, them)
+            after = copy.snapshot("results")
+            changed = {name for name in before if after.get(name) != before[name]}
+            assert changed == gone, f"The refused copy removed or changed {changed}. The message names {gone}."
+            os.replace(copy.path("saved.txt"), copy.path(path))
+            run = copy.snakemake(**settings)
+            assert run.code == 0, f"The next run failed. {run.tail()}"
+            assert "Strandedness used for counting" in copy.read(marker), "The next run did not write the sample marker."
+            if strand_check:
+                check_whole(copy, run)
+
+
 def test_a_strand_file_that_disappears_before_the_copy_refuses_the_copy():
     with WorkflowCopy() as copy:
         prepare(copy)
