@@ -476,8 +476,10 @@ The message names the folders to move aside.
 Every check at the start also stops `snakemake --unlock` and `snakemake --dry-run`. This holds
 for the checks of `selected_samples`, of the counts in the results, of the processing folder
 and of the strand folders. Do what the message says first, then unlock with the same settings
-as the next run. The check of a sample or merged group that you ask for by name stops the two
-commands too, when you give them the target name.
+as the next run. The check of a sample or merged group that you ask for by name stops
+`snakemake --dry-run` too, when you give it the target name. `snakemake --unlock` with a target
+name stops only with Snakemake versions that build the job graph before they unlock. It
+changes no result in either case.
 
 ## Output Structure
 

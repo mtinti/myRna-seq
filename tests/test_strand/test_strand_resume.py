@@ -521,9 +521,16 @@ def test_a_finished_run_tag_asked_by_name_keeps_counts_of_another_strandedness()
                 marker, summary = marker_and_summary(run_tag)
                 way = way_without_the_target_name(made_with, run_tag)
                 for options in ((marker,), (summary,), (marker, summary), ("--dry-run", marker), ("--dry-run", summary),
-                                ("--unlock", marker), ("--touch", marker)):
+                                ("--touch", marker)):
                     check_counts_not_replaced(copy, [run_tag], result_tables(run_tag, kind_of(members[0]), made_with), [way],
                                               *options, by_name=True, sheet=sheet, strandedness=asked)
+                # Snakemake 9.27 unlocks before it builds the job graph, so the check does not run there.
+                # Older versions stop. With both, the unlock leaves the results as they are.
+                old = copy.snapshot("results")
+                unlock = copy.snakemake("--unlock", marker, sheet=sheet, strandedness=asked, strand_check=True)
+                stopped = unlock.code == 1 and FINISHED_COUNTS in unlock.errors
+                assert stopped or unlock.code == 0, f"The unlock with a target name failed in another way. {unlock.tail()}"
+                assert copy.snapshot("results") == old, "The unlock with a target name changed the results."
                 # The strand check changes what is finished, but not the protection of the counts.
                 check_counts_not_replaced(copy, [run_tag], result_tables(run_tag, kind_of(members[0]), made_with), [way],
                                           marker, by_name=True, sheet=sheet, strandedness=asked, strand_check=False)
