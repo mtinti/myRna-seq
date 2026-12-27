@@ -1,0 +1,215 @@
+Output folder: /tmp/strand_probes.MQHAvT/strand_check_tables_exchanged/tests/test_strand/test_out
+== Strand settings, without a pipeline run
+PASS  test_a_config_without_the_strand_keys_counts_unstranded_and_makes_no_strand_check
+PASS  test_a_run_without_assigned_reads_is_called_unclear
+PASS  test_a_summary_file_without_an_assigned_line_stops_the_summary
+PASS  test_an_error_while_the_summary_is_written_leaves_no_half_table_and_no_temporary_file
+PASS  test_any_other_strandedness_is_refused_with_a_message_that_names_the_three_values
+PASS  test_strand_check_is_accepted_as_true_or_false_and_refused_otherwise
+PASS  test_strandedness_0_1_and_2_are_accepted_as_numbers_and_as_text
+PASS  test_the_call_follows_the_share_of_reads_assigned_with_s_2
+PASS  test_the_summary_does_not_write_through_a_link_or_stop_on_a_leftover_temporary_file
+PASS  test_the_summary_leaves_no_temporary_file_and_replaces_an_old_table
+PASS  test_the_summary_table_holds_both_numbers_the_share_and_the_call
+PASS  test_with_strand_check_on_a_sample_without_strand_summary_is_not_complete
+12 checks passed, 0 failed (strand settings)
+== The workflow stops at the start on strandedness 3
+PASS  the workflow stops and says which values strandedness takes
+PASS  the refused run made no output folder
+== Pipeline run with strandedness 0 and strand_check False
+PASS  STRAND_PAIRED_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_PAIRED_SENSE: no strand folder when strand_check is off
+PASS  STRAND_PAIRED_ANTISENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_PAIRED_ANTISENSE: no strand folder when strand_check is off
+PASS  STRAND_SINGLE_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_SINGLE_SENSE: no strand folder when strand_check is off
+PASS  STRAND_SINGLE_ANTISENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_SINGLE_ANTISENSE: no strand folder when strand_check is off
+PASS  STRAND_NANOPORE_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_NANOPORE_SENSE: no strand folder when strand_check is off
+PASS  copy_complete_all.txt records strandedness 0
+26 checks passed, 0 failed (strandedness 0, strand check off)
+== Pipeline run with strandedness 1 and strand_check True
+PASS  STRAND_PAIRED_SENSE: the table of all reads holds the counts expected with -s 1
+PASS  STRAND_PAIRED_SENSE: the table of unique reads holds the counts expected with -s 1
+PASS  STRAND_PAIRED_SENSE: the RPKM table of all reads follows the counts expected with -s 1
+PASS  STRAND_PAIRED_SENSE: copy_complete.txt records strandedness 1
+FAIL  STRAND_PAIRED_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_PAIRED_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_PAIRED_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	10	0.0763	stranded, first read sense'. Found '10	121	0.9237	stranded, first read antisense (dUTP method)'.
+PASS  STRAND_PAIRED_ANTISENSE: the table of all reads holds the counts expected with -s 1
+PASS  STRAND_PAIRED_ANTISENSE: the table of unique reads holds the counts expected with -s 1
+PASS  STRAND_PAIRED_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 1
+PASS  STRAND_PAIRED_ANTISENSE: copy_complete.txt records strandedness 1
+FAIL  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_PAIRED_ANTISENSE: the strand summary gives the expected numbers and call
+      Expected '10	121	0.9237	stranded, first read antisense (dUTP method)'. Found '121	10	0.0763	stranded, first read sense'.
+PASS  STRAND_SINGLE_SENSE: the table of all reads holds the counts expected with -s 1
+PASS  STRAND_SINGLE_SENSE: the table of unique reads holds the counts expected with -s 1
+PASS  STRAND_SINGLE_SENSE: the RPKM table of all reads follows the counts expected with -s 1
+PASS  STRAND_SINGLE_SENSE: copy_complete.txt records strandedness 1
+FAIL  STRAND_SINGLE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=0.
+FAIL  STRAND_SINGLE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=0. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_SINGLE_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	8	0.0620	stranded, first read sense'. Found '8	121	0.9380	stranded, first read antisense (dUTP method)'.
+PASS  STRAND_SINGLE_ANTISENSE: the table of all reads holds the counts expected with -s 1
+PASS  STRAND_SINGLE_ANTISENSE: the table of unique reads holds the counts expected with -s 1
+PASS  STRAND_SINGLE_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 1
+PASS  STRAND_SINGLE_ANTISENSE: copy_complete.txt records strandedness 1
+FAIL  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=14 geneF=10.
+FAIL  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=14 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_SINGLE_ANTISENSE: the strand summary gives the expected numbers and call
+      Expected '10	119	0.9225	stranded, first read antisense (dUTP method)'. Found '119	10	0.0775	stranded, first read sense'.
+PASS  STRAND_NANOPORE_SENSE: the table of all reads holds the counts expected with -s 1
+PASS  STRAND_NANOPORE_SENSE: the table of unique reads holds the counts expected with -s 1
+PASS  STRAND_NANOPORE_SENSE: the RPKM table of all reads follows the counts expected with -s 1
+PASS  STRAND_NANOPORE_SENSE: copy_complete.txt records strandedness 1
+FAIL  STRAND_NANOPORE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_NANOPORE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_NANOPORE_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	10	0.0763	stranded, first read sense'. Found '10	121	0.9237	stranded, first read antisense (dUTP method)'.
+PASS  copy_complete_all.txt records strandedness 1
+21 checks passed, 15 failed (strandedness 1, strand check on)
+== Pipeline run with strandedness 2 and strand_check True
+PASS  STRAND_PAIRED_SENSE: the table of all reads holds the counts expected with -s 2
+PASS  STRAND_PAIRED_SENSE: the table of unique reads holds the counts expected with -s 2
+PASS  STRAND_PAIRED_SENSE: the RPKM table of all reads follows the counts expected with -s 2
+PASS  STRAND_PAIRED_SENSE: copy_complete.txt records strandedness 2
+FAIL  STRAND_PAIRED_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_PAIRED_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_PAIRED_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	10	0.0763	stranded, first read sense'. Found '10	121	0.9237	stranded, first read antisense (dUTP method)'.
+PASS  STRAND_PAIRED_ANTISENSE: the table of all reads holds the counts expected with -s 2
+PASS  STRAND_PAIRED_ANTISENSE: the table of unique reads holds the counts expected with -s 2
+PASS  STRAND_PAIRED_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 2
+PASS  STRAND_PAIRED_ANTISENSE: copy_complete.txt records strandedness 2
+FAIL  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_PAIRED_ANTISENSE: the strand summary gives the expected numbers and call
+      Expected '10	121	0.9237	stranded, first read antisense (dUTP method)'. Found '121	10	0.0763	stranded, first read sense'.
+PASS  STRAND_SINGLE_SENSE: the table of all reads holds the counts expected with -s 2
+PASS  STRAND_SINGLE_SENSE: the table of unique reads holds the counts expected with -s 2
+PASS  STRAND_SINGLE_SENSE: the RPKM table of all reads follows the counts expected with -s 2
+PASS  STRAND_SINGLE_SENSE: copy_complete.txt records strandedness 2
+FAIL  STRAND_SINGLE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=0.
+FAIL  STRAND_SINGLE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=0. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_SINGLE_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	8	0.0620	stranded, first read sense'. Found '8	121	0.9380	stranded, first read antisense (dUTP method)'.
+PASS  STRAND_SINGLE_ANTISENSE: the table of all reads holds the counts expected with -s 2
+PASS  STRAND_SINGLE_ANTISENSE: the table of unique reads holds the counts expected with -s 2
+PASS  STRAND_SINGLE_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 2
+PASS  STRAND_SINGLE_ANTISENSE: copy_complete.txt records strandedness 2
+FAIL  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=14 geneF=10.
+FAIL  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=14 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_SINGLE_ANTISENSE: the strand summary gives the expected numbers and call
+      Expected '10	119	0.9225	stranded, first read antisense (dUTP method)'. Found '119	10	0.0775	stranded, first read sense'.
+PASS  STRAND_NANOPORE_SENSE: the table of all reads holds the counts expected with -s 2
+PASS  STRAND_NANOPORE_SENSE: the table of unique reads holds the counts expected with -s 2
+PASS  STRAND_NANOPORE_SENSE: the RPKM table of all reads follows the counts expected with -s 2
+PASS  STRAND_NANOPORE_SENSE: copy_complete.txt records strandedness 2
+FAIL  STRAND_NANOPORE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_NANOPORE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_NANOPORE_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	10	0.0763	stranded, first read sense'. Found '10	121	0.9237	stranded, first read antisense (dUTP method)'.
+PASS  copy_complete_all.txt records strandedness 2
+21 checks passed, 15 failed (strandedness 2, strand check on)
+== strand_check turned on for the finished results of the run with strandedness 0
+PASS  STRAND_PAIRED_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: copy_complete.txt records strandedness 0
+FAIL  STRAND_PAIRED_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_PAIRED_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_PAIRED_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	10	0.0763	stranded, first read sense'. Found '10	121	0.9237	stranded, first read antisense (dUTP method)'.
+PASS  STRAND_PAIRED_ANTISENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: copy_complete.txt records strandedness 0
+FAIL  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_PAIRED_ANTISENSE: the strand summary gives the expected numbers and call
+      Expected '10	121	0.9237	stranded, first read antisense (dUTP method)'. Found '121	10	0.0763	stranded, first read sense'.
+PASS  STRAND_SINGLE_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: copy_complete.txt records strandedness 0
+FAIL  STRAND_SINGLE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=0.
+FAIL  STRAND_SINGLE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=0. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_SINGLE_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	8	0.0620	stranded, first read sense'. Found '8	121	0.9380	stranded, first read antisense (dUTP method)'.
+PASS  STRAND_SINGLE_ANTISENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: copy_complete.txt records strandedness 0
+FAIL  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=14 geneF=10.
+FAIL  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=14 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_SINGLE_ANTISENSE: the strand summary gives the expected numbers and call
+      Expected '10	119	0.9225	stranded, first read antisense (dUTP method)'. Found '119	10	0.0775	stranded, first read sense'.
+PASS  STRAND_NANOPORE_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: copy_complete.txt records strandedness 0
+FAIL  STRAND_NANOPORE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+      Expected geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10. Found geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2.
+FAIL  STRAND_NANOPORE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+      Expected geneA=2 geneB=1 geneC=2 geneD=3 geneE=0 geneF=2. Found geneA=30 geneB=24 geneC=23 geneD=18 geneE=16 geneF=10.
+FAIL  STRAND_NANOPORE_SENSE: the strand summary gives the expected numbers and call
+      Expected '121	10	0.0763	stranded, first read sense'. Found '10	121	0.9237	stranded, first read antisense (dUTP method)'.
+PASS  copy_complete_all.txt records strandedness 0
+21 checks passed, 15 failed (strandedness 0, strand check on)
+PASS  the main count tables stayed as they were
+PASS  a third run with strand_check on has nothing to do
+== Partial selections and kept files of earlier runs
+PASS  test_a_refused_partial_selection_leaves_the_counts_of_the_whole_group
+PASS  test_a_kept_merge_of_one_member_is_not_published_for_the_whole_group
+PASS  test_kept_counts_of_another_strandedness_are_not_published
+PASS  test_a_missing_rpkm_table_with_its_flag_is_made_again_in_one_run
+4 checks passed, 0 failed (kept files and partial selections with the pipeline tools)
+Strand test: FAILED
+exit code of the strand test: 1

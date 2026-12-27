@@ -41,6 +41,8 @@ jobs:
       - name: Run comprehensive tests (main branch)
         shell: bash -l {0}
         run: |
+          # bash -l goes on after a command that fails, unless this line is here.
+          set -eo pipefail
           source "${HOME}/conda/etc/profile.d/conda.sh"
           conda activate snakemake
 
@@ -52,6 +54,38 @@ jobs:
             reference_fasta="tests/test_counts/genome/random_genome.fa" \
             gtf_file="tests/test_counts/genome/annotation.gtf" \
             samples_csv="test_samples_ftp_and_local.csv" \
+            cleanup_processing='True' \
+            cores_align=2 cores_coverage=2 cores_fastp=2 cores_featurecounts=2 \
+            cores_flagstat=2 cores_nanopore_align=2 max_cores=2
+
+          echo "Checking the strand settings..."
+          python tests/test_strand/test_strand_settings.py
+
+          echo "Checking that a selection with part of a merged group is refused..."
+          python tests/test_strand/test_partial_selection.py
+
+          echo "Checking that the workflow stops on processing files of other samples or settings..."
+          python tests/test_strand/test_kept_processing.py
+
+          echo "Checking that strand_check completes the results of earlier runs..."
+          python tests/test_strand/test_strand_resume.py
+          python tests/test_strand/test_strand_copy.py
+
+          echo "Checking that the test scripts remove only what they made..."
+          python tests/test_strand/test_output_folders.py
+
+          echo "Checking that a failed test ends its step of the GitHub workflows with an error..."
+          python tests/test_strand/test_workflow_steps.py
+
+          echo "Running dry-run of the strand test..."
+          snakemake --cores 4 --use-conda --dry-run --config \
+            processing_dir="tests/test_strand/test_out/processing" \
+            results_dir="tests/test_strand/test_out/results" \
+            benchmark_dir="tests/test_strand/test_out/benchmarks" \
+            reference_fasta="tests/test_strand/genome/strand_genome.fa" \
+            gtf_file="tests/test_strand/genome/strand_annotation.gtf" \
+            samples_csv="tests/test_strand/samples_strand.csv" \
+            strandedness=2 strand_check='True' \
             cleanup_processing='True' \
             cores_align=2 cores_coverage=2 cores_fastp=2 cores_featurecounts=2 \
             cores_flagstat=2 cores_nanopore_align=2 max_cores=2

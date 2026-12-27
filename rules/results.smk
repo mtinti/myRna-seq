@@ -4,6 +4,41 @@ Updated to handle run tag groups with a simpler approach
 """
 import os
 import shutil
+import sys
+
+def describe_refused_copy(run_tag, declared_outputs):
+    """Return the sentences that say what a refused copy leaves in the results folder of a run tag.
+
+    Snakemake removes the declared outputs of a rule before its commands run. So a copy that
+    is refused by its first tests has already lost these files of an earlier run.
+    """
+    folder = get_results_path(run_tag)
+    names = " and ".join(sorted(os.path.relpath(path, folder) for path in declared_outputs))
+    them = "it" if len(declared_outputs) == 1 else "them"
+    return (
+        f"No new result was copied. The results of an earlier run stay in {folder}, except for {names}. "
+        f"Snakemake removed {them} before the copy started. The next run with the same settings writes {them} again."
+    )
+
+def check_results_to_replace(wildcards):
+    """Stop the workflow when the results of a run tag hold counts of another strandedness. Return no input files.
+
+    Snakemake calls this function for each copy job while it builds the job graph. No job has run
+    then, and Snakemake removes the old outputs of a job only when the job starts. The check at the
+    start of the Snakefile does not see a finished run tag that the user asks for by name.
+    stop_workflow ends the program here. Snakemake catches an exception of an input function: it
+    ignores the exception when the output exists and another job needs it, or adds a traceback.
+    """
+    # The process of a job builds a job graph too, while the copy replaces the tables.
+    if workflow.is_main_process:
+        run_tags = list(dict.fromkeys([*RUN_TAG_SAMPLES, wildcards.run_tag]))
+        finished_counts = find_finished_counts_of_another_strandedness(
+            config, [wildcards.run_tag], SAMPLES_DF, RUN_TAG_SAMPLES
+        )
+        if finished_counts:
+            stop_workflow(describe_finished_counts(
+                config, finished_counts, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES, asked_by_name=True))
+    return []
 
 # Rule to copy final results to the results directory
 # Rule to copy final results to the results directory and optionally clean up processing files
@@ -11,13 +46,21 @@ import shutil
 # Rule to copy final results to the results directory and optionally clean up processing files
 rule copy_results:
     input:
+        # No file, only a check of the count tables that the copy would replace
+        results_to_replace = check_results_to_replace,
         # Required inputs from previous steps - use helper functions to get type-specific flags
         qc_complete = lambda wildcards: get_qc_flag(wildcards.run_tag),
         featurecounts_complete = lambda wildcards: get_featurecounts_flag(wildcards.run_tag),
         rpkm_complete = lambda wildcards: get_rpkm_flag(wildcards.run_tag),
+        # The two RPKM tables by name, so that a missing table is made again although its flag exists
+        rpkm_tables = lambda wildcards: get_rpkm_tables(wildcards.run_tag),
         coverage_complete = lambda wildcards: get_coverage_flag(wildcards.run_tag),
-        benchmark_summary = get_processing_path("{run_tag}/benchmarks_summary.txt")
+        benchmark_summary = get_processing_path("{run_tag}/benchmarks_summary.txt"),
+        # Tables and summary of the strand check, only when strand_check is on
+        strand_check_complete = lambda wildcards: get_strand_check_files(wildcards.run_tag)
     output:
+        # The copied strand summary, only when strand_check is on
+        *get_strand_summary_results(["{run_tag}"]),
         # Flag in results directory (won't be cleaned up)
         complete = get_results_path("{run_tag}/copy_complete.txt")
     params:
@@ -37,6 +80,8 @@ rule copy_results:
         benchmark_dir = get_processing_path("{run_tag}/benchmarks"),
         # Logs directory
         logs_dir = get_processing_path("{run_tag}/logs"),
+        # Strand check directory
+        strand_dir = get_processing_path("{run_tag}/strand"),
         # Original samples in this run tag (for run tags)
         original_samples = lambda wildcards: RUN_TAG_SAMPLES.get(wildcards.run_tag, [wildcards.run_tag]),
         # Target directories
@@ -44,6 +89,19 @@ rule copy_results:
         results_qc_dir = get_results_path("{run_tag}/qc"),
         results_benchmark_dir = get_results_path("{run_tag}/benchmarks"),
         results_logs_dir = get_results_path("{run_tag}/logs"),
+        results_strand_dir = get_results_path("{run_tag}/strand"),
+        # Count tables of the strand check and their featureCounts summaries
+        strand_tables = lambda wildcards: get_strand_table_names(wildcards.run_tag, get_count_kind(wildcards.run_tag)),
+
+        # Strand settings used for counting
+        strandedness = config["strandedness"],
+        strand_check = str(config["strand_check"]).lower(),
+        # paired or single, as the count tables are named
+        count_kind = lambda wildcards: get_count_kind(wildcards.run_tag),
+        # Script that reads the strandedness of the count tables
+        count_test = os.path.join(workflow.basedir, "rules", "count_strandedness.py"),
+        # The end of each message of a refused copy
+        refused_copy_note = lambda wildcards, output: describe_refused_copy(wildcards.run_tag, output),
         
         # Config options for copying - convert to lowercase for consistency
         copy_bam = str(config.get("copy_bam", False)).lower(),
@@ -82,6 +140,47 @@ rule copy_results:
             echo "Run tag group containing samples: {params.original_samples}" >> {log}
         fi
         
+        # Test the count tables before any file in the results folder is replaced. The sample marker
+        # records the requested strandedness, so the tables must have been made with it.
+        "{sys.executable}" "{params.count_test}" "{wildcards.run_tag}" {params.count_kind} {params.strandedness} "{params.proc_dir}" "{params.refused_copy_note}" | tee -a "{log}" >&2
+
+        # Test the strand files and their places in the results folder for the same reason
+        if [ "{params.strand_check}" = "true" ]; then
+            refuse_strand_copy() {{
+                echo "ERROR: Cannot copy the strand check of {wildcards.run_tag}. $1 $2 and run the workflow again. {params.refused_copy_note}" | tee -a "{log}" >&2
+                exit 1
+            }}
+            for name in {params.strand_tables} strand_summary.tsv; do
+                file="{params.strand_dir}/$name"
+                if [ ! -f "$file" ] || [ ! -s "$file" ]; then
+                    refuse_strand_copy "The strand file $file in the processing folder is missing, empty or not a regular file." \
+                        "Move the folder {params.strand_dir} aside"
+                fi
+            done
+            # A link that leads nowhere does not count as an existing path, so it has a test of its own.
+            if [ ! -d "{params.results_strand_dir}" ] && {{ [ -e "{params.results_strand_dir}" ] || [ -L "{params.results_strand_dir}" ]; }}; then
+                refuse_strand_copy "{params.results_strand_dir} in the results folder is not a folder." \
+                    "Move {params.results_strand_dir} aside"
+            fi
+            for name in {params.strand_tables} strand_summary.tsv; do
+                file="{params.results_strand_dir}/$name"
+                if [ -e "$file" ] && [ ! -f "$file" ]; then
+                    refuse_strand_copy "$file in the results folder is not a regular file." \
+                        "Move the folder {params.results_strand_dir} aside"
+                fi
+            done
+            # The copy writes each strand file to <name>.part first and then renames it, so a stopped
+            # copy leaves no half-written file under the final name.
+            for name in {params.strand_tables} strand_summary.tsv; do
+                file="{params.results_strand_dir}/$name.part"
+                if [ -d "$file" ] && [ ! -L "$file" ]; then
+                    refuse_strand_copy "$file in the results folder is a folder, and the copy needs this name for a temporary file." \
+                        "Move $file aside"
+                fi
+            done
+            mkdir -p "{params.results_strand_dir}"
+        fi
+
         # Copy QC directory
         echo "Copying QC directory" >> {log}
         cp -R {params.qc_dir}/* {params.results_qc_dir}/ 2>> {log}
@@ -91,14 +190,18 @@ rule copy_results:
         cp {params.all_bw} {params.results_sample_dir}/ 2>> {log}
         cp {params.unique_bw} {params.results_sample_dir}/ 2>> {log}
         
-        # Copy count files
+        # Copy the two count tables that were tested above. The processing folder can hold others.
         echo "Copying count files" >> {log}
-        cp {params.proc_dir}/{wildcards.run_tag}_counts_*.txt {params.results_sample_dir}/ 2>> {log}
+        for reads in all unique; do
+            cp "{params.proc_dir}/{wildcards.run_tag}_counts_{params.count_kind}_$reads.txt" "{params.results_sample_dir}/" 2>> "{log}"
+        done
 
-        # Copy RPKM files
+        # Copy the RPKM tables of these two count tables
         echo "Copying RPKM files" >> {log}
-        cp {params.proc_dir}/{wildcards.run_tag}_rpkm_*.txt {params.results_sample_dir}/ 2>> {log}
-        
+        for reads in all unique; do
+            cp "{params.proc_dir}/{wildcards.run_tag}_rpkm_{params.count_kind}_$reads.txt" "{params.results_sample_dir}/" 2>> "{log}"
+        done
+
         # Copy benchmark summary file
         echo "Copying benchmark summary" >> {log}
         cp {params.merged_benchmarks} {params.results_sample_dir}/ 2>> {log}
@@ -171,6 +274,27 @@ rule copy_results:
             echo "Skipping logs directory copy (disabled in config)" >> {log}
         fi
         
+        # Copy the strand files if configured. The four tables get their names here. The summary waits
+        # under its temporary name.
+        if [ "{params.strand_check}" = "true" ]; then
+            echo "Copying strand check directory" >> {log}
+            # A copy that fails removes its temporary file.
+            strand_part=""
+            trap 'if [ -n "$strand_part" ]; then rm -f "$strand_part"; fi' EXIT
+            for name in {params.strand_tables} strand_summary.tsv; do
+                # An entry that a killed copy left at the temporary name is removed. With noclobber the
+                # shell does not write through a link there.
+                rm -f "{params.results_strand_dir}/$name.part" 2>> "{log}"
+                strand_part="{params.results_strand_dir}/$name.part"
+                set -o noclobber
+                cat "{params.strand_dir}/$name" 2>> "{log}" > "$strand_part"
+                set +o noclobber
+                if [ "$name" != "strand_summary.tsv" ]; then
+                    mv -f "$strand_part" "{params.results_strand_dir}/$name" 2>> "{log}"
+                fi
+            done
+        fi
+
         # Create completion file BEFORE cleanup (so it exists even if cleanup fails)
         echo "Results copied successfully for {wildcards.run_tag}" > {output.complete}
         echo "Timestamp: $(date)" >> {output.complete}
@@ -182,12 +306,20 @@ rule copy_results:
             echo "----------------------------------------" >> {output.complete}
         fi
         
+        # Record how the reads were counted
+        echo "Strandedness used for counting (-s of featureCounts): {params.strandedness}" >> {output.complete}
+        echo "----------------------------------------" >> {output.complete}
+
         echo "Copied:" >> {output.complete}
         echo "- QC results" >> {output.complete}
         echo "- Coverage tracks (bigWig)" >> {output.complete}
         echo "- Feature counts" >> {output.complete}
         echo "- RPKM values" >> {output.complete}
         echo "- Benchmark summary" >> {output.complete}
+
+        if [ "{params.strand_check}" = "true" ]; then
+            echo "- Strand check tables and summary" >> {output.complete}
+        fi
         
         if [ "{params.copy_bam}" = "true" ]; then
             echo "- BAM file and index" >> {output.complete}
@@ -205,6 +337,12 @@ rule copy_results:
             echo "- Log files" >> {output.complete}
         fi
         
+        # Publish the strand summary after everything else. When strand_summary.tsv exists in the
+        # results, the other strand files, the main results and the completion file are there too.
+        if [ "{params.strand_check}" = "true" ]; then
+            mv -f "$strand_part" "{params.results_strand_dir}/strand_summary.tsv" 2>> "{log}"
+        fi
+
         # Clean up processing directories if configured (AFTER creating completion file)
         if [ "{params.cleanup_processing}" = "true" ]; then
             echo "----------------------------------------" >> {log}
@@ -347,6 +485,8 @@ rule copy_results:
 rule copy_results_all:
     input:
         sample_copies = expand(get_results_path("{run_tag}/copy_complete.txt"), run_tag=EFFECTIVE_SAMPLES_TO_PROCESS),
+        # The project marker records the strand check, so it needs the strand summary of each run tag
+        strand_summaries = get_strand_summary_results(EFFECTIVE_SAMPLES_TO_PROCESS)
     output:
         project_complete = get_results_path("copy_complete_all.txt")
     params:
@@ -354,6 +494,8 @@ rule copy_results_all:
         num_run_tags = len(EFFECTIVE_SAMPLES_TO_PROCESS),
         copy_fastq = config.get("copy_fastq", False),
         copy_bam = config.get("copy_bam", False),
+        strandedness = config["strandedness"],
+        strand_check = config["strand_check"],
         cleanup_processing = str(config.get("cleanup_processing", False)).lower(),
         reference_dir = get_processing_path("reference"),
         gtf_file = config["processing_gtf_file"],
@@ -375,6 +517,8 @@ rule copy_results_all:
         echo "- Copy FASTQ files: {params.copy_fastq}" >> {output.project_complete}
         echo "- Copy BAM files: {params.copy_bam}" >> {output.project_complete}
         echo "- Cleanup processing: {params.cleanup_processing}" >> {output.project_complete}
+        echo "- Strandedness (-s of featureCounts): {params.strandedness}" >> {output.project_complete}
+        echo "- Strand check: {params.strand_check}" >> {output.project_complete}
         
         # Write to log
         echo "Completed copying all results" > {log}
@@ -383,7 +527,8 @@ rule copy_results_all:
 
         # Copy GTF file used for quantification to results root
         echo "Copying GTF file used for quantification" >> {log}
-        cp {params.gtf_file} {params.results_root}/ 2>> {log}
+        # The copy of an earlier run is write-protected when the annotation is, so -f replaces it.
+        cp -f {params.gtf_file} {params.results_root}/ 2>> {log}
 
         # Remove reference directory if cleanup is enabled
         if [ "{params.cleanup_processing}" = "true" ]; then

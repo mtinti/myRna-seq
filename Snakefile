@@ -14,7 +14,19 @@ from sample_utils import (
     copy_reference_files,
     load_samples,
     validate_reference_inputs,
-    is_sample_completed
+    validate_strand_settings,
+    is_sample_completed,
+    find_partial_groups,
+    describe_partial_groups,
+    find_kept_merges_of_other_samples,
+    describe_kept_merges,
+    find_kept_counts_of_another_strandedness,
+    describe_kept_counts,
+    find_finished_counts_of_another_strandedness,
+    describe_finished_counts,
+    get_strand_table_names,
+    find_broken_strand_folders,
+    describe_broken_strand_folders
 )
 
 # Import configuration
@@ -87,6 +99,14 @@ except (FileNotFoundError, ValueError) as e:
     print(e)
     sys.exit(1)  # Exit with an error code
 
+# Validate the strand settings. Config files written before these keys existed keep
+# working: a missing key means unstranded counting and no strand check.
+try:
+    validate_strand_settings(config)
+except ValueError as e:
+    print(e)
+    sys.exit(1)  # Exit with an error code
+
 # Helper function to get results path (needed for is_sample_completed before including common.smk)
 def get_results_path(*args):
     """Get a path within the results directory specified in config"""
@@ -96,7 +116,75 @@ def get_processing_path(*args):
     """Get a path within the processing directory specified in config"""
     return os.path.join(config['processing_dir'], *args)
 
-# Initialize directory structure before loading samples
+# Load sample data - this must happen before rule parsing
+SAMPLES_DF, RUN_TAG_SAMPLES, RUN_TAGS, EFFECTIVE_SAMPLES = load_samples(config)
+
+def stop_workflow(message):
+    """Print the message to the error stream and end the workflow with exit code 1"""
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+# The checks of the samples and of earlier files run only in the main process. Snakemake reads this
+# file again in the process of some jobs, while other jobs replace the files that the checks read.
+if workflow.is_main_process:
+    partial_groups = find_partial_groups(config, RUN_TAG_SAMPLES)
+    if partial_groups:
+        stop_workflow(describe_partial_groups(partial_groups))
+
+# Determine which samples to process
+all_samples = list(SAMPLES_DF.index) if not SAMPLES_DF.empty else []
+completed_samples = [s for s in all_samples if is_sample_completed(config, s, SAMPLES_DF)]
+
+# Filter out completed samples
+SAMPLES = [s for s in all_samples if s not in completed_samples]
+
+# Create RUN_TAGS_TO_PROCESS - only run tags that have at least one sample to process
+RUN_TAGS_TO_PROCESS = []
+for run_tag in RUN_TAGS:
+    samples = RUN_TAG_SAMPLES[run_tag]
+    if any(s in SAMPLES for s in samples):
+        RUN_TAGS_TO_PROCESS.append(run_tag)
+
+# EFFECTIVE_SAMPLES_TO_PROCESS is the list of run tags and standalone samples to process
+EFFECTIVE_SAMPLES_TO_PROCESS = []
+for sample in SAMPLES:
+    if 'run_tag' in SAMPLES_DF.columns:
+        run_tag = SAMPLES_DF.loc[sample, 'run_tag']
+        if pd.isna(run_tag) or run_tag == '':
+            EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
+        elif run_tag not in EFFECTIVE_SAMPLES_TO_PROCESS:
+            EFFECTIVE_SAMPLES_TO_PROCESS.append(run_tag)
+    else:
+        EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
+
+if workflow.is_main_process:
+    # Results of an earlier run that this run would replace. The rule all takes its run tags from
+    # the same list. A target name can add a finished run tag, and check_results_to_replace in results.smk
+    # checks that one. This check comes before those of the processing folder, because the user may
+    # go on with the old strandedness and then needs the kept files.
+    finished_counts = find_finished_counts_of_another_strandedness(
+        config, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES
+    )
+    if finished_counts:
+        stop_workflow(describe_finished_counts(
+            config, finished_counts, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES))
+    # Files of an earlier run in the processing folder. Without usable records Snakemake would
+    # copy them as they are, and the sample marker would name other samples or another strandedness.
+    kept_merges = find_kept_merges_of_other_samples(config, EFFECTIVE_SAMPLES_TO_PROCESS, RUN_TAG_SAMPLES)
+    if kept_merges:
+        stop_workflow(describe_kept_merges(config, kept_merges, RUN_TAG_SAMPLES))
+    kept_counts = find_kept_counts_of_another_strandedness(
+        config, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES
+    )
+    if kept_counts:
+        stop_workflow(describe_kept_counts(config, kept_counts))
+    # Snakemake sees that a strand summary exists and would not make the files next to it again.
+    if config["strand_check"]:
+        broken_folders = find_broken_strand_folders(config, SAMPLES_DF, RUN_TAG_SAMPLES)
+        if broken_folders:
+            stop_workflow(describe_broken_strand_folders(config, broken_folders))
+
+# Initialize the directory structure. The checks above come first, so a refused run writes nothing.
 try:
     ensure_directories_exist(config)
     copy_reference_files(config)
@@ -126,35 +214,6 @@ except Exception as e:
         config["processing_reference_fasta"] = os.path.join(
             config['processing_dir'], 'reference', os.path.basename(config["reference_fasta"]) or "reference.fa"
         )
-
-# Load sample data - this must happen before rule parsing
-SAMPLES_DF, RUN_TAG_SAMPLES, RUN_TAGS, EFFECTIVE_SAMPLES = load_samples(config)
-
-# Determine which samples to process
-all_samples = list(SAMPLES_DF.index) if not SAMPLES_DF.empty else []
-completed_samples = [s for s in all_samples if is_sample_completed(config, s, SAMPLES_DF)]
-
-# Filter out completed samples 
-SAMPLES = [s for s in all_samples if s not in completed_samples]
-
-# Create RUN_TAGS_TO_PROCESS - only run tags that have at least one sample to process
-RUN_TAGS_TO_PROCESS = []
-for run_tag in RUN_TAGS:
-    samples = RUN_TAG_SAMPLES[run_tag]
-    if any(s in SAMPLES for s in samples):
-        RUN_TAGS_TO_PROCESS.append(run_tag)
-
-# EFFECTIVE_SAMPLES_TO_PROCESS is the list of run tags and standalone samples to process
-EFFECTIVE_SAMPLES_TO_PROCESS = []
-for sample in SAMPLES:
-    if 'run_tag' in SAMPLES_DF.columns:
-        run_tag = SAMPLES_DF.loc[sample, 'run_tag']
-        if pd.isna(run_tag) or run_tag == '':
-            EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
-        elif run_tag not in EFFECTIVE_SAMPLES_TO_PROCESS:
-            EFFECTIVE_SAMPLES_TO_PROCESS.append(run_tag)
-    else:
-        EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
 
 # Categorize samples by type
 PAIRED_LOCAL_SAMPLES = [s for s in SAMPLES if (SAMPLES_DF.loc[s, 'read_type'] == 'paired') and (SAMPLES_DF.loc[s, 'source_type'] == 'local')]
@@ -271,6 +330,10 @@ conditional_modules = [
     ("rules/counting/paired_counts.smk", HAS_PAIRED_EFFECTIVE),
     ("rules/counting/single_counts.smk", HAS_SINGLE_OR_NANO_EFFECTIVE),
     ("rules/counting/rpkm.smk", HAS_PAIRED_EFFECTIVE or HAS_SINGLE_OR_NANO_EFFECTIVE),
+    (
+        "rules/counting/strand_check.smk",
+        config["strand_check"] and (HAS_PAIRED_EFFECTIVE or HAS_SINGLE_OR_NANO_EFFECTIVE),
+    ),
 ]
 
 for module, should_include in conditional_modules:
@@ -291,8 +354,12 @@ rule all:
     input:
         # Only need to wait for results copying completion
         # Cleanup happens as part of the copy_results rule now
-        get_results_path("copy_complete_all.txt") if EFFECTIVE_SAMPLES_TO_PROCESS else []
-        
+        get_results_path("copy_complete_all.txt") if EFFECTIVE_SAMPLES_TO_PROCESS else [],
+        # The marker of each run tag to process, so that an old project marker cannot hide a new sample
+        expand(get_results_path("{run_tag}/copy_complete.txt"), run_tag=EFFECTIVE_SAMPLES_TO_PROCESS),
+        # The strand summary of each run tag to process, so that old markers cannot hide a missing one
+        get_strand_summary_results(EFFECTIVE_SAMPLES_TO_PROCESS)
+
 # Define the complete workflow steps for logging
 workflow_steps = [
     "01 - Input Handling",

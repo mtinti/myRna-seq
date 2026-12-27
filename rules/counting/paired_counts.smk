@@ -25,6 +25,11 @@ def is_valid_paired_run_tag(run_tag):
 # Define which run tags are paired-end
 PAIRED_RUN_TAGS = [rt for rt in EFFECTIVE_SAMPLES_TO_PROCESS if is_valid_paired_run_tag(rt)]
 
+# featureCounts options. The strand check below counts all reads with the same options,
+# so they are written once.
+PAIRED_COUNT_OPTIONS_ALL = "-p -B -C -M -O --countReadPairs"
+PAIRED_COUNT_OPTIONS_UNIQUE = "-p -B -C -O --countReadPairs"
+
 # Rule for counting all reads in paired-end data
 rule featurecounts_paired_all:
     wildcard_constraints:
@@ -40,7 +45,7 @@ rule featurecounts_paired_all:
         gtf = config["processing_gtf_file"],
         feature_type = config["feature_type"],
         attribute_type = config["attribute_type"],
-        extra = "-p -B -C -M -O --countReadPairs"  # Paired-end specific options
+        extra = PAIRED_COUNT_OPTIONS_ALL + get_strand_option()  # Paired-end specific options
         # -B requireBothEndsMapped
         # -p isPairedEnd
         # -C If specified, the chimeric fragments will NOT be counted.
@@ -124,7 +129,7 @@ rule featurecounts_paired_unique:
         gtf = config["processing_gtf_file"],
         feature_type = config["feature_type"],
         attribute_type = config["attribute_type"],
-        extra = "-p -B -C -O --countReadPairs",  # Paired-end specific options
+        extra = PAIRED_COUNT_OPTIONS_UNIQUE + get_strand_option(),  # Paired-end specific options
         min_mapping_quality = config.get("min_mapping_quality", 2)
     log:
         get_processing_path("{run_tag}/logs/featurecounts_paired_unique.log")
@@ -194,4 +199,78 @@ rule featurecounts_paired_unique:
         echo "Unique reads counts: {output.counts}" >> {output.flag}
         
         echo "featureCounts (paired-end, unique reads) completed successfully" >> {log}
+        """
+
+# Rule for the strand check: counts all reads once with -s 1 and once with -s 2.
+# The tables go to the strand folder of the run tag. featureCounts writes the summary of
+# each table next to it.
+rule featurecounts_paired_strand_check:
+    wildcard_constraints:
+        run_tag = "|".join([re.escape(rt) for rt in PAIRED_RUN_TAGS]) if PAIRED_RUN_TAGS else "^$",
+        strand_value = "1|2"
+    input:
+        bam = get_picard_bam,
+        bai = lambda wildcards: f"{get_picard_bam(wildcards)}.bai",
+        coverage_complete = get_processing_path("{run_tag}/coverage_paired_complete.flag")
+    output:
+        counts = get_processing_path("{run_tag}/strand/{run_tag}_counts_paired_all_s{strand_value}.txt"),
+        summary = get_processing_path("{run_tag}/strand/{run_tag}_counts_paired_all_s{strand_value}.txt.summary")
+    params:
+        gtf = config["processing_gtf_file"],
+        feature_type = config["feature_type"],
+        attribute_type = config["attribute_type"],
+        extra = PAIRED_COUNT_OPTIONS_ALL
+    log:
+        get_processing_path("{run_tag}/logs/featurecounts_paired_strand_check_s{strand_value}.log")
+    benchmark:
+        get_processing_path("{run_tag}/benchmarks/featurecounts_paired_strand_check_s{strand_value}.benchmark.txt")
+    threads:
+        config["cores_featurecounts"]
+    conda:
+        "../../envs/subread.yaml"
+    singularity:
+        config.get("singularity_image", "")
+    shell:
+        """
+        # Create output directory
+        mkdir -p $(dirname {output.counts})
+        mkdir -p $(dirname {log})
+
+        # Log start
+        echo "Running featureCounts (paired-end, all reads, strand check with -s {wildcards.strand_value}) for {wildcards.run_tag}" > {log}
+        echo "Input BAM: {input.bam}" >> {log}
+        echo "Output: {output.counts}" >> {log}
+        echo "Summary: {output.summary}" >> {log}
+        echo "GTF file: {params.gtf}" >> {log}
+        echo "Feature type: {params.feature_type}" >> {log}
+        echo "Extra options: {params.extra} -s {wildcards.strand_value}" >> {log}
+
+        # Check if GTF file exists
+        if [[ ! -f {params.gtf} ]]; then
+            echo "ERROR: GTF file {params.gtf} not found" >> {log}
+            exit 1
+        fi
+
+        # Run featureCounts for paired-end data, all reads, with the strand of the check
+        featureCounts {params.extra} \\
+            -s {wildcards.strand_value} \\
+            -T {threads} \\
+            -t {params.feature_type} \\
+            -g {params.attribute_type} \\
+            -a {params.gtf} \\
+            -o {output.counts} \\
+            {input.bam} \\
+            2>> {log}
+
+        # Check if both outputs were created successfully
+        if [[ ! -s {output.counts} ]]; then
+            echo "ERROR: Failed to create counts file" >> {log}
+            exit 1
+        fi
+        if [[ ! -s {output.summary} ]]; then
+            echo "ERROR: Summary file not found at {output.summary}" >> {log}
+            exit 1
+        fi
+
+        echo "featureCounts (paired-end, strand check with -s {wildcards.strand_value}) completed successfully" >> {log}
         """

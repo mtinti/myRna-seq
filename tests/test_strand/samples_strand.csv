@@ -1,0 +1,6 @@
+sample_name,read_type,source_type,file_path_1,file_path_2,checksum_1,checksum_2,run_tag
+STRAND_PAIRED_SENSE,paired,local,tests/test_strand/reads/strand_R1.fastq.gz,tests/test_strand/reads/strand_R2.fastq.gz,4323d0e3c673d974b991a6d88e189419,62f802bcf70514f54b758caccd52c5ad,
+STRAND_PAIRED_ANTISENSE,paired,local,tests/test_strand/reads/strand_R2.fastq.gz,tests/test_strand/reads/strand_R1.fastq.gz,62f802bcf70514f54b758caccd52c5ad,4323d0e3c673d974b991a6d88e189419,
+STRAND_SINGLE_SENSE,single,local,tests/test_strand/reads/strand_R1.fastq.gz,,4323d0e3c673d974b991a6d88e189419,,
+STRAND_SINGLE_ANTISENSE,single,local,tests/test_strand/reads/strand_R2.fastq.gz,,62f802bcf70514f54b758caccd52c5ad,,
+STRAND_NANOPORE_SENSE,nanopore,local,tests/test_strand/reads/strand_long.fastq.gz,,484296dba75b210d2c9c7d08217676a7,,

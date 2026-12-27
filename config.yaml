@@ -25,6 +25,15 @@ max_cores: 8
 feature_type: "CDS"
 attribute_type: "gene_id"  # Attribute used for grouping features (e.g., gene_id, transcript_id, ID)
 
+# Strand of the library, passed to the -s option of featureCounts in every count
+#   0: unstranded (default)
+#   1: the read, or the first read of a pair, is on the strand of the transcript
+#   2: it is on the opposite strand, as in dUTP libraries
+strandedness: 0
+# Set to True when the strand of a library is not known. The pipeline then also counts all
+# reads with -s 1 and with -s 2 and writes strand/strand_summary.tsv with a call for the library
+strand_check: False
+
 # Nanopore-specific settings
 nanopore_preset: "map-ont"        # Minimap2 preset for nanopore
 cores_nanopore_align: 8           # Cores for nanopore alignment

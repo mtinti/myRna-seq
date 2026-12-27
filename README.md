@@ -218,6 +218,23 @@ Expected output from the test dataset:
 | gene2 | 8
 | gene3 | 2
 
+### Strand test
+
+A second test dataset checks the `strandedness` and `strand_check` settings. It has genes
+on both strands, two genes that overlap on opposite strands and two that touch, and reads
+whose strand of origin is known. Five samples cover paired-end, single-end and nanopore
+reads. The script runs the whole pipeline three times, with `strandedness` 0, 1 and 2,
+and compares every count table with `tests/test_strand/expected_counts.tsv`. It then checks
+that results and processing files of earlier runs do not give wrong counts:
+
+```bash
+bash tests/test_strand/run_strand_test.sh --use-conda
+```
+
+The script passes its arguments on to Snakemake. It ends with `Strand test: passed` and
+exit code 0, or with `Strand test: FAILED` and exit code 1. See
+`tests/test_strand/README.md` for the design of the data and the expected counts.
+
 ## Sample CSV Format
 
 Your `samples.csv` file should include these columns:
@@ -305,6 +322,10 @@ cores_fastp: 8
 cores_default: 1
 feature_type: "CDS"
 
+# Strand of the library (see "Strand of the Library" below)
+strandedness: 0        # 0 unstranded, 1 read on the strand of the transcript, 2 opposite strand
+strand_check: false    # true: also count with -s 1 and -s 2 and write a strand summary
+
 # Nanopore-specific settings
 nanopore_preset: "map-ont"        # Minimap2 preset
 cores_nanopore_align: 8           # CPU cores for nanopore alignment
@@ -340,6 +361,125 @@ max_resources:
   network: 3    # Maximum concurrent FTP downloads
   io: 1000      # Maximum concurrent IO operations
 ```
+
+### Strand of the Library
+
+Two settings control how featureCounts uses the strand of a read. Both are optional. A
+config file without them gives unstranded counts and the same output as before these
+settings existed.
+
+**`strandedness`** goes to the `-s` option of featureCounts in every count: paired-end,
+single-end and nanopore, all reads and unique reads.
+
+| Value | Meaning | Typical library |
+|-------|---------|-----------------|
+| `0` | Unstranded (default). A read counts for a gene on either strand. | Unstranded kits |
+| `1` | The read, or the first read of a pair, is on the strand of the transcript. | Ligation-based stranded kits, nanopore direct RNA |
+| `2` | The read, or the first read of a pair, is on the opposite strand. | dUTP-based stranded kits |
+
+For a pair, featureCounts takes the strand of the first read as the strand of the pair.
+Any other value stops the workflow at the start. The RPKM tables are made from the count
+tables, so they follow the same setting. The coverage tracks do not use it.
+
+Each result records the value: `copy_complete.txt` of a sample has the line
+`Strandedness used for counting (-s of featureCounts)`, and `copy_complete_all.txt` lists
+both settings. With `1` or `2` the first line of each count table also shows `-s` in the
+featureCounts command.
+
+**`strand_check`** finds the strand of a library from the data. Set it to `true` when the
+archive record or the lab notes do not say how the library was made. The workflow then
+counts all reads two more times, with `-s 1` and with `-s 2`, and adds a `strand` folder
+to the results of each sample:
+
+```
+results/{sample_or_run_tag}/strand/
+├── {sample}_counts_*_all_s1.txt           # Feature counts with -s 1
+├── {sample}_counts_*_all_s1.txt.summary   # featureCounts summary of that table
+├── {sample}_counts_*_all_s2.txt           # Feature counts with -s 2
+├── {sample}_counts_*_all_s2.txt.summary
+└── strand_summary.tsv                     # Assigned reads each way, share, call
+```
+
+While the workflow copies these five files, it uses their names with `.part` at the end in
+the same folder. It replaces a file or link that has such a name.
+
+`strand_summary.tsv` has one line with four columns: the reads assigned with `-s 1`
+(`assigned_first_read_sense`), the reads assigned with `-s 2`
+(`assigned_first_read_antisense`), the share assigned with `-s 2` (`share_antisense`),
+and a call.
+
+| Share assigned with `-s 2` | Call | `strandedness` to use |
+|----------------------------|------|-----------------------|
+| 0.1 or less | `stranded, first read sense` | `1` |
+| 0.4 to 0.6 | `unstranded` | `0` |
+| 0.9 or more | `stranded, first read antisense (dUTP method)` | `2` |
+| anything else, or no read assigned | `unclear` | Look at the two tables before you choose |
+
+The strand check does not change the main count tables. They follow `strandedness`. A
+typical use is one run with `strand_check: true` on a few samples, then the full run with
+the `strandedness` that the summary gives.
+
+The workflow skips a sample whose results exist. After you change `strandedness`, use a new
+`results_dir`, and a new `processing_dir` when you kept the processing files. In the old
+folders a sample that the workflow skips keeps its old counts. For a sample that it
+processes, the workflow stops at the start when the results or the processing folder hold
+counts that were made with another `strandedness`.
+
+With `strand_check: true` the workflow processes again each selected sample or merged group
+whose results have no `strand/strand_summary.tsv`. When the processing folder was cleaned
+up, it starts from the reads and replaces the counts, RPKM tables and coverage tracks of
+that sample or merged group. Run the workflow without a target name for this. Snakemake does
+nothing when you ask for `copy_complete_all.txt` by name and that file exists.
+
+The workflow does not replace counts in the results that were made with another
+`strandedness`. It stops at the start and names the count tables. You can go on in two ways:
+
+- Set `strandedness` to the value of the old counts. The run then adds the strand check or
+  makes the missing results, and the counts keep that strandedness. The message gives the
+  value. It also names the samples to select when this value does not fit all samples of the
+  run, and the files and folders to move aside first:
+  - `copy_complete.txt` of a sample or merged group that lost a result. While this file and the
+    strand summary, when `strand_check` is on, exist, the workflow does not make the missing
+    result again.
+  - The processing folder of a sample or merged group, when the counts there have another
+    `strandedness` than the old counts.
+- Use a new `results_dir`, and also a new `processing_dir` when you kept the processing
+  files. The old results then stay as they are.
+
+The first way does not help when the workflow cannot read the strandedness of a count table,
+or when the two count tables of a sample or merged group disagree. Use the second way then, or
+move the results folder of that sample or merged group aside. The message names the folder,
+and also the processing folder when the counts there do not fit the requested `strandedness`.
+The workflow then makes these results again with the requested `strandedness`.
+
+The counts are also protected when you ask by name for `copy_complete.txt` or
+`strand/strand_summary.tsv` of a finished sample or merged group. The workflow then stops while
+Snakemake builds the job graph, before the first job runs. The results stay as they are. In the
+processing folder only the copies of the reference files can be new. The workflow also stops
+when the copy would have nothing to do. The message names the same two ways, with these
+differences:
+
+- With the `strandedness` of the old counts, the workflow copies the processing files again when
+  their counts fit. Otherwise leave the target name out. The old counts then stay.
+- With a new `results_dir`, begin the target name with that folder.
+
+List all members of a merged group in the sample sheet when you turn the strand check on for
+its results. The workflow does not compare the sheet with the members of the old results. When
+the sheet lists only some members, it makes the merged group from these members and replaces
+the results. `copy_complete.txt` of the merged group names the old members, unless the merged
+group has the name of its first member.
+
+The workflow stops at the start when a strand folder in the results holds a
+`strand_summary.tsv` and one of the five files, the summary included, is missing or empty.
+The message names the folders to move aside.
+
+Every check at the start also stops `snakemake --unlock` and `snakemake --dry-run`. This holds
+for the checks of `selected_samples`, of the counts in the results, of the processing folder
+and of the strand folders. Do what the message says first, then unlock with the same settings
+as the next run. The check of a sample or merged group that you ask for by name stops
+`snakemake --dry-run` too, when you give it the target name. `snakemake --unlock` with a target
+name stops only with Snakemake versions that build the job graph before they unlock. It
+changes no result in either case.
 
 ## Output Structure
 
@@ -383,6 +523,12 @@ sample_B1,nanopore,local,/data/B1.fastq.gz,long_reads
 - BAM files are merged by run tag before downstream analysis
 - Final outputs use the run tag name, not individual sample names
 - If no `run_tag` is specified, each sample is processed independently
+- `selected_samples` must hold all members of a run tag group or none of them. The workflow
+  stops at the start on a selection that holds only some members, because the result would
+  carry the name of the group and hold only part of its reads
+- The workflow skips a finished group, also after you add a sample to it. Use a new
+  `results_dir` then. When the processing folder still holds alignments that were merged from
+  other members, the workflow stops and names the folders to move aside
 
 ## Advanced Usage
 
@@ -392,6 +538,8 @@ sample_B1,nanopore,local,/data/B1.fastq.gz,long_reads
 # Process only specific samples
 snakemake --cores 8 --config selected_samples="['sample1','sample2']"
 ```
+
+When a sample has a `run_tag`, select all samples with that `run_tag`.
 
 ### Container Usage
 

@@ -1,0 +1,6 @@
+strand_option_ignored: as expected: the strand test failed with 31 failed checks
+strand_values_exchanged: as expected: the strand test failed with 31 failed checks
+single_rule_without_option: as expected: the strand test failed with 19 failed checks
+strand_check_tables_exchanged: as expected: the strand test failed with 45 failed checks
+strand_summary_not_requested: as expected: the strand test failed with 17 failed checks
+unchanged: as expected: the strand test passed

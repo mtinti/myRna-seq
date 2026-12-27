@@ -1,0 +1,6 @@
+sample	assigned_first_read_sense	assigned_first_read_antisense	share_antisense	call
+STRAND_PAIRED_SENSE	121	10	0.0763	stranded, first read sense
+STRAND_PAIRED_ANTISENSE	10	121	0.9237	stranded, first read antisense (dUTP method)
+STRAND_SINGLE_SENSE	121	8	0.0620	stranded, first read sense
+STRAND_SINGLE_ANTISENSE	10	119	0.9225	stranded, first read antisense (dUTP method)
+STRAND_NANOPORE_SENSE	121	10	0.0763	stranded, first read sense
