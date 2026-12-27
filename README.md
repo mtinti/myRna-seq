@@ -224,7 +224,8 @@ A second test dataset checks the `strandedness` and `strand_check` settings. It 
 on both strands, two genes that overlap on opposite strands and two that touch, and reads
 whose strand of origin is known. Five samples cover paired-end, single-end and nanopore
 reads. The script runs the whole pipeline three times, with `strandedness` 0, 1 and 2,
-and compares every count table with `tests/test_strand/expected_counts.tsv`:
+and compares every count table with `tests/test_strand/expected_counts.tsv`. It then checks
+that results and processing files of earlier runs do not give wrong counts:
 
 ```bash
 bash tests/test_strand/run_strand_test.sh --use-conda

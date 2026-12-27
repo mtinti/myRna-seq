@@ -2,7 +2,14 @@
 
 This test checks the settings `strandedness` and `strand_check` on synthetic data. It runs
 the whole pipeline with `strandedness` 0, 1 and 2 and compares every count table with
-counts that follow from how the reads were made.
+counts that follow from how the reads were made. It also checks that files and results of
+earlier runs do not give wrong counts.
+
+Words used here: a **run tag** is the name of a results folder, a sample name or the name of
+a merged group. The **strand folder** is `strand/` in the results of a run tag. The **sample
+marker** is `copy_complete.txt` of a run tag, and the **project marker** is
+`copy_complete_all.txt`. The **records** are what Snakemake keeps of earlier runs in
+`.snakemake`.
 
 ## Run it
 
@@ -13,8 +20,17 @@ bash tests/test_strand/run_strand_test.sh --use-conda
 ```
 
 The script passes its arguments on to Snakemake. Leave `--use-conda` out when the tools of
-the pipeline are on the PATH, for example inside the container. The three runs take a few
-minutes together. The output goes to `tests/test_strand/test_out`.
+the pipeline are on the PATH, for example inside the container. The runs take a few
+minutes together. They use a copy of the workflow, so the records of the checkout stay as
+they are.
+
+With `--use-conda` the environments go to `.snakemake/conda` of the checkout, so later runs
+and the probes use them again. Add `--conda-prefix` with an absolute path to use another
+folder.
+
+The output goes to `tests/test_strand/test_out`, and the script empties that folder first.
+Set `STRAND_TEST_OUT` to use another folder. The script then makes a new folder inside it
+and leaves everything else there as it is.
 
 The script ends with `Strand test: passed` and exit code 0, or with `Strand test: FAILED`
 and exit code 1. Every check prints one line that starts with `PASS` or `FAIL`.
@@ -26,11 +42,42 @@ and exit code 1. Every check prints one line that starts with `PASS` or `FAIL`.
 | Run with `strandedness=0`, `strand_check=False` | Counts expected with `-s 0`. No `strand` folder |
 | Run with `strandedness=1`, `strand_check=True` | Counts expected with `-s 1`. Strand check tables and summary |
 | Run with `strandedness=2`, `strand_check=True` | Counts expected with `-s 2`. Strand check tables and summary |
+| Run with `strandedness=0`, `strand_check=True` on the finished results of the first run | Every sample gets its strand folder. The main count tables stay as they were. A further run has nothing to do |
+| `test_strand_tools.py` | A selection with part of a merged group, a kept merge of one member, and kept counts of another strandedness stop the workflow. After the advice of the message the counts are right. A missing RPKM table in the processing folder is made again in one run |
 
 For each sample and run, `check_strand_counts.py` compares the table of all reads, the
 table of unique reads, the RPKM table and the record of the setting in
 `copy_complete.txt`. Every read of the test data has one place in the genome, so the
 table of unique reads holds the same counts as the table of all reads.
+
+## Tests that need no pipeline tools
+
+These scripts need Snakemake but none of the pipeline tools. They start the workflow in
+temporary copies, with placeholder files in the place of real results. The last two start
+no workflow. Both GitHub workflows run all of them.
+
+```bash
+python tests/test_strand/test_partial_selection.py
+python tests/test_strand/test_kept_processing.py
+python tests/test_strand/test_strand_resume.py
+python tests/test_strand/test_strand_copy.py
+python tests/test_strand/test_output_folders.py
+python tests/test_strand/test_workflow_steps.py
+```
+
+| Script | What it checks |
+|--------|----------------|
+| `test_partial_selection.py` | `selected_samples` must hold all members of a merged group or none |
+| `test_kept_processing.py` | Merged alignments of other samples and counts of another strandedness in the processing folder stop the workflow. So does a count table whose first line does not hold a whole featureCounts command |
+| `test_strand_resume.py` | Finished samples without a strand folder are processed again, also without records. A strand folder with missing or empty files stops the workflow. Count tables in the results stop it too, when the run would replace them and they were made with another strandedness, disagree or have an unreadable first line. The same holds for a finished run tag whose sample marker or strand summary is asked for by name, also when its samples are not selected. With the strandedness of the results such a target is copied again. Such a stop changes no file, also with `--dry-run` and `--unlock`. Only the folders and the log that Snakemake itself writes to `.snakemake` are new, and the reference files after a cleanup of the processing folder. After each way that the message names, the workflow goes on. The way with the old strandedness brings a lost result back, with the strand check on and off. The process of a job does not stop on tables that the running workflow replaces. A missing RPKM table in the processing folder is made again, although the flag of the RPKM step exists |
+| `test_strand_copy.py` | The copy to the results replaces no result when a strand file or a count table is unusable. Its message says which files of an earlier run stay and which are gone, and the next run writes the missing ones again. A copy that is killed at any step before the strand summary gets its name is finished by the next run. The copy publishes only the count tables that it tested, and leaves other files and folders in the strand folder as they are. It replaces only files and links at the temporary names, which end with `.part`, and a folder at such a name stops it before it replaces anything. The project copy replaces a write-protected annotation that an earlier run left in the results |
+| `test_output_folders.py` | `run_strand_test.sh` and `probes/run_probes.sh` remove only what they made, do not copy the output of earlier runs, and keep the conda environments in one place. The probes end with exit code 1 when a probe gave an unexpected result, or when an output or the summary cannot be written. They never read the output of an earlier run as a new result |
+| `test_workflow_steps.py` | A test that fails in the middle of a step of the GitHub workflows makes the step fail. Shell functions take the place of the programs, so this check does not run the steps themselves |
+
+A script runs only the checks whose names you give, for example
+`python tests/test_strand/test_strand_copy.py test_the_copy_replaces_the_results_and_adds_the_strand_files`.
+`workflow_copy.py` holds the shared helpers. It sets the file times of the copy, because
+Snakemake also runs a job when an input is newer than its output.
 
 ## The data
 
@@ -157,14 +204,20 @@ strand: 3 antisense, 5 in the shared part of geneC and geneD, and 2 that run int
 ## Probes: the test fails when the strand option is wrong
 
 `probes/run_probes.sh` changes a copy of the workflow in one place, runs the test on the
-copy and expects it to fail. `probes/output/` holds the output of each probe.
+copy and expects it to fail. `probes/output/` holds the output of each probe. The copies go
+to a new temporary folder. Set `PROBE_WORK` to have that folder made inside another one.
+
+The workflow refuses to copy count tables that were made with another strandedness than the
+requested one. The first three probes take that test out, so that the pipeline finishes and
+the checks of the counts must find the wrong tables.
 
 | Probe | Change to the copy | Checks that fail | Failed checks |
 |-------|--------------------|------------------|---------------|
-| `strand_option_ignored` | The counting rules never get `-s` | The count and RPKM tables of every sample in the runs with `strandedness` 1 and 2 | 30 |
-| `strand_values_exchanged` | `strandedness` 1 gives `-s 2`, and 2 gives `-s 1` | The same tables | 30 |
-| `single_rule_without_option` | The paired-end rules get `-s`, the single-end rules do not | The count and RPKM tables of the single-end and nanopore samples. The paired-end samples pass | 18 |
-| `strand_check_tables_exchanged` | The strand check writes the `-s 2` counts into the `_s1` table and the other way round | The two strand check tables and the strand summary of every sample | 30 |
+| `strand_option_ignored` | The counting rules never get `-s` | The count and RPKM tables of every sample in the runs with `strandedness` 1 and 2. The check of kept counts in `test_strand_tools.py` | 31 |
+| `strand_values_exchanged` | `strandedness` 1 gives `-s 2`, and 2 gives `-s 1` | The same tables and the same check | 31 |
+| `single_rule_without_option` | The paired-end rules get `-s`, the single-end rules do not | The count and RPKM tables of the single-end and nanopore samples. The paired-end samples pass. The check of kept counts in `test_strand_tools.py` | 19 |
+| `strand_check_tables_exchanged` | The strand check writes the `-s 2` counts into the `_s1` table and the other way round | The two strand check tables and the strand summary of every sample, in the three runs with `strand_check` on | 45 |
+| `strand_summary_not_requested` | The workflow neither asks for the strand summary nor declares it as an output | The strand tables and the strand summary of every sample in the run that turns `strand_check` on for finished results. The further run after it. The check of a missing RPKM table in `test_strand_tools.py` | 17 |
 | `unchanged` | Nothing | None: the test passes on an unchanged copy | 0 |
 
 `probes/output/summary.txt` has one line per probe. The stored output comes from a run

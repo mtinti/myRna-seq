@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Checks that a failed test ends its step of the GitHub workflows with an error.
+
+    python tests/test_strand/test_workflow_steps.py
+
+Each check runs the commands of a step from .github/workflows with the shell that the step
+names. Shell functions take the place of the programs. One of them fails, and the step must
+fail too. The checks need PyYAML, which Snakemake installs, and none of the pipeline tools.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+
+# Keep the repository free of __pycache__ files written by this script.
+sys.dont_write_bytecode = True
+
+from workflow_copy import REPOSITORY, run_tests
+
+WORKFLOWS = ("test-PR.yml", "test_push.yml")
+PROGRAMS = ("source", "conda", "python", "snakemake", "bash", "ls", "head")
+
+# Each function notes its call. The call with the number FAILING_CALL fails.
+FUNCTIONS = "".join(f'{name}() {{ note_call {name} "$@"; }}\n' for name in PROGRAMS) + """
+note_call() {
+    echo "$*" | tr '\\n' ' ' >> "$CALLS"
+    echo >> "$CALLS"
+    [ "$(wc -l < "$CALLS")" -ne "$FAILING_CALL" ]
+}
+"""
+
+
+def read_steps():
+    """Return {name: (shell, commands)} of the steps in both workflows that run Snakemake or a test script"""
+    import yaml
+
+    steps = {}
+    for workflow in WORKFLOWS:
+        with open(os.path.join(REPOSITORY, ".github", "workflows", workflow)) as handle:
+            jobs = yaml.safe_load(handle)["jobs"]
+        for job in jobs.values():
+            for step in job["steps"]:
+                commands = step.get("run", "")
+                if "snakemake --cores" in commands or "tests/test_strand/" in commands:
+                    # GitHub uses bash -e when a step names no shell.
+                    steps[f"{workflow}: {step['name']}"] = (step.get("shell", "bash -e {0}"), commands)
+    return steps
+
+
+def run_step(shell, commands, failing_call=0):
+    """Run the commands of a step with the functions and return (exit code, calls)"""
+    with tempfile.TemporaryDirectory() as folder:
+        script, calls = os.path.join(folder, "step.sh"), os.path.join(folder, "calls.txt")
+        with open(script, "w") as out:
+            out.write(FUNCTIONS + commands)
+        # A home folder without files keeps the settings of the user out of the login shell.
+        environment = {**os.environ, "HOME": folder, "CALLS": calls, "FAILING_CALL": str(failing_call)}
+        done = subprocess.run(shell.replace("{0}", script).split(), cwd=folder, env=environment, capture_output=True, text=True, timeout=60)
+        with open(calls) as handle:
+            return done.returncode, handle.read().splitlines()
+
+
+def test_a_step_without_a_failure_runs_all_its_commands_and_succeeds():
+    steps = read_steps()
+    assert len(steps) == 4, f"Expected 4 steps that run tests. Found {list(steps)}."
+    for name, (shell, commands) in steps.items():
+        code, calls = run_step(shell, commands)
+        assert code == 0, f"The step '{name}' fails although every command succeeds."
+        expected = sum(line.strip().split(" ")[0] in PROGRAMS for line in commands.splitlines())
+        assert len(calls) == expected, f"The step '{name}' made {len(calls)} of {expected} calls: {calls}"
+
+
+def test_a_step_fails_when_any_of_its_commands_fails():
+    hidden = []
+    for name, (shell, commands) in read_steps().items():
+        _code, calls = run_step(shell, commands)
+        for number, call in enumerate(calls, start=1):
+            code, made = run_step(shell, commands, failing_call=number)
+            if code == 0:
+                hidden.append(f"{name}: {call[:80]}")
+            else:
+                assert len(made) == number, f"The step '{name}' goes on after the failed command {call[:80]}."
+    assert not hidden, f"{len(hidden)} failed commands do not make their step fail:\n" + "\n".join(hidden)
+
+
+def test_both_workflows_run_every_test_script_that_needs_no_pipeline_tools():
+    folder = os.path.join(REPOSITORY, "tests", "test_strand")
+    scripts = [name for name in sorted(os.listdir(folder)) if name.startswith("test_") and name.endswith(".py")]
+    # run_strand_test.sh runs these two. The push workflow does not run that script, so it calls the first one itself.
+    for workflow, elsewhere in (("test-PR.yml", ("test_strand_settings.py", "test_strand_tools.py")), ("test_push.yml", ("test_strand_tools.py",))):
+        commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith(workflow))
+        missing = [name for name in scripts if name not in elsewhere and f"python tests/test_strand/{name}" not in commands]
+        assert not missing, f"{workflow} does not run {missing}."
+
+
+if __name__ == "__main__":
+    run_tests(globals(), "steps of the GitHub workflows")

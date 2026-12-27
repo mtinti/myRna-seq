@@ -1,14 +1,18 @@
+Output folder: /tmp/strand_probes.MQHAvT/unchanged/tests/test_strand/test_out
 == Strand settings, without a pipeline run
 PASS  test_a_config_without_the_strand_keys_counts_unstranded_and_makes_no_strand_check
 PASS  test_a_run_without_assigned_reads_is_called_unclear
 PASS  test_a_summary_file_without_an_assigned_line_stops_the_summary
+PASS  test_an_error_while_the_summary_is_written_leaves_no_half_table_and_no_temporary_file
 PASS  test_any_other_strandedness_is_refused_with_a_message_that_names_the_three_values
 PASS  test_strand_check_is_accepted_as_true_or_false_and_refused_otherwise
 PASS  test_strandedness_0_1_and_2_are_accepted_as_numbers_and_as_text
 PASS  test_the_call_follows_the_share_of_reads_assigned_with_s_2
+PASS  test_the_summary_does_not_write_through_a_link_or_stop_on_a_leftover_temporary_file
+PASS  test_the_summary_leaves_no_temporary_file_and_replaces_an_old_table
 PASS  test_the_summary_table_holds_both_numbers_the_share_and_the_call
 PASS  test_with_strand_check_on_a_sample_without_strand_summary_is_not_complete
-9 checks passed, 0 failed (strand settings)
+12 checks passed, 0 failed (strand settings)
 == The workflow stops at the start on strandedness 3
 PASS  the workflow stops and says which values strandedness takes
 PASS  the refused run made no output folder
@@ -116,5 +120,51 @@ PASS  STRAND_NANOPORE_SENSE: the strand check table made with -s 2 holds the cou
 PASS  STRAND_NANOPORE_SENSE: the strand summary gives the expected numbers and call
 PASS  copy_complete_all.txt records strandedness 2
 36 checks passed, 0 failed (strandedness 2, strand check on)
+== strand_check turned on for the finished results of the run with strandedness 0
+PASS  STRAND_PAIRED_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_PAIRED_SENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_PAIRED_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+PASS  STRAND_PAIRED_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+PASS  STRAND_PAIRED_SENSE: the strand summary gives the expected numbers and call
+PASS  STRAND_PAIRED_ANTISENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_PAIRED_ANTISENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+PASS  STRAND_PAIRED_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+PASS  STRAND_PAIRED_ANTISENSE: the strand summary gives the expected numbers and call
+PASS  STRAND_SINGLE_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_SINGLE_SENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_SINGLE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+PASS  STRAND_SINGLE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+PASS  STRAND_SINGLE_SENSE: the strand summary gives the expected numbers and call
+PASS  STRAND_SINGLE_ANTISENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_SINGLE_ANTISENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+PASS  STRAND_SINGLE_ANTISENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+PASS  STRAND_SINGLE_ANTISENSE: the strand summary gives the expected numbers and call
+PASS  STRAND_NANOPORE_SENSE: the table of all reads holds the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: the table of unique reads holds the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: the RPKM table of all reads follows the counts expected with -s 0
+PASS  STRAND_NANOPORE_SENSE: copy_complete.txt records strandedness 0
+PASS  STRAND_NANOPORE_SENSE: the strand check table made with -s 1 holds the counts expected with -s 1
+PASS  STRAND_NANOPORE_SENSE: the strand check table made with -s 2 holds the counts expected with -s 2
+PASS  STRAND_NANOPORE_SENSE: the strand summary gives the expected numbers and call
+PASS  copy_complete_all.txt records strandedness 0
+36 checks passed, 0 failed (strandedness 0, strand check on)
+PASS  the main count tables stayed as they were
+PASS  a third run with strand_check on has nothing to do
+== Partial selections and kept files of earlier runs
+PASS  test_a_refused_partial_selection_leaves_the_counts_of_the_whole_group
+PASS  test_a_kept_merge_of_one_member_is_not_published_for_the_whole_group
+PASS  test_kept_counts_of_another_strandedness_are_not_published
+PASS  test_a_missing_rpkm_table_with_its_flag_is_made_again_in_one_run
+4 checks passed, 0 failed (kept files and partial selections with the pipeline tools)
 Strand test: passed
 exit code of the strand test: 0
