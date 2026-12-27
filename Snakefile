@@ -15,7 +15,9 @@ from sample_utils import (
     load_samples,
     validate_reference_inputs,
     validate_strand_settings,
-    is_sample_completed
+    is_sample_completed,
+    find_partial_groups,
+    describe_partial_groups
 )
 
 # Import configuration
@@ -105,7 +107,48 @@ def get_processing_path(*args):
     """Get a path within the processing directory specified in config"""
     return os.path.join(config['processing_dir'], *args)
 
-# Initialize directory structure before loading samples
+# Load sample data - this must happen before rule parsing
+SAMPLES_DF, RUN_TAG_SAMPLES, RUN_TAGS, EFFECTIVE_SAMPLES = load_samples(config)
+
+def stop_workflow(message):
+    """Print the message to the error stream and end the workflow with exit code 1"""
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+# The check of the selected samples runs only in the main process. Snakemake reads this
+# file again in the process of some jobs.
+if workflow.is_main_process:
+    partial_groups = find_partial_groups(config, RUN_TAG_SAMPLES)
+    if partial_groups:
+        stop_workflow(describe_partial_groups(partial_groups))
+
+# Determine which samples to process
+all_samples = list(SAMPLES_DF.index) if not SAMPLES_DF.empty else []
+completed_samples = [s for s in all_samples if is_sample_completed(config, s, SAMPLES_DF)]
+
+# Filter out completed samples
+SAMPLES = [s for s in all_samples if s not in completed_samples]
+
+# Create RUN_TAGS_TO_PROCESS - only run tags that have at least one sample to process
+RUN_TAGS_TO_PROCESS = []
+for run_tag in RUN_TAGS:
+    samples = RUN_TAG_SAMPLES[run_tag]
+    if any(s in SAMPLES for s in samples):
+        RUN_TAGS_TO_PROCESS.append(run_tag)
+
+# EFFECTIVE_SAMPLES_TO_PROCESS is the list of run tags and standalone samples to process
+EFFECTIVE_SAMPLES_TO_PROCESS = []
+for sample in SAMPLES:
+    if 'run_tag' in SAMPLES_DF.columns:
+        run_tag = SAMPLES_DF.loc[sample, 'run_tag']
+        if pd.isna(run_tag) or run_tag == '':
+            EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
+        elif run_tag not in EFFECTIVE_SAMPLES_TO_PROCESS:
+            EFFECTIVE_SAMPLES_TO_PROCESS.append(run_tag)
+    else:
+        EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
+
+# Initialize the directory structure. The checks above come first, so a refused run writes nothing.
 try:
     ensure_directories_exist(config)
     copy_reference_files(config)
@@ -135,35 +178,6 @@ except Exception as e:
         config["processing_reference_fasta"] = os.path.join(
             config['processing_dir'], 'reference', os.path.basename(config["reference_fasta"]) or "reference.fa"
         )
-
-# Load sample data - this must happen before rule parsing
-SAMPLES_DF, RUN_TAG_SAMPLES, RUN_TAGS, EFFECTIVE_SAMPLES = load_samples(config)
-
-# Determine which samples to process
-all_samples = list(SAMPLES_DF.index) if not SAMPLES_DF.empty else []
-completed_samples = [s for s in all_samples if is_sample_completed(config, s, SAMPLES_DF)]
-
-# Filter out completed samples 
-SAMPLES = [s for s in all_samples if s not in completed_samples]
-
-# Create RUN_TAGS_TO_PROCESS - only run tags that have at least one sample to process
-RUN_TAGS_TO_PROCESS = []
-for run_tag in RUN_TAGS:
-    samples = RUN_TAG_SAMPLES[run_tag]
-    if any(s in SAMPLES for s in samples):
-        RUN_TAGS_TO_PROCESS.append(run_tag)
-
-# EFFECTIVE_SAMPLES_TO_PROCESS is the list of run tags and standalone samples to process
-EFFECTIVE_SAMPLES_TO_PROCESS = []
-for sample in SAMPLES:
-    if 'run_tag' in SAMPLES_DF.columns:
-        run_tag = SAMPLES_DF.loc[sample, 'run_tag']
-        if pd.isna(run_tag) or run_tag == '':
-            EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
-        elif run_tag not in EFFECTIVE_SAMPLES_TO_PROCESS:
-            EFFECTIVE_SAMPLES_TO_PROCESS.append(run_tag)
-    else:
-        EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
 
 # Categorize samples by type
 PAIRED_LOCAL_SAMPLES = [s for s in SAMPLES if (SAMPLES_DF.loc[s, 'read_type'] == 'paired') and (SAMPLES_DF.loc[s, 'source_type'] == 'local')]
@@ -305,7 +319,7 @@ rule all:
         # Only need to wait for results copying completion
         # Cleanup happens as part of the copy_results rule now
         get_results_path("copy_complete_all.txt") if EFFECTIVE_SAMPLES_TO_PROCESS else []
-        
+
 # Define the complete workflow steps for logging
 workflow_steps = [
     "01 - Input Handling",

@@ -463,6 +463,9 @@ sample_B1,nanopore,local,/data/B1.fastq.gz,long_reads
 - BAM files are merged by run tag before downstream analysis
 - Final outputs use the run tag name, not individual sample names
 - If no `run_tag` is specified, each sample is processed independently
+- `selected_samples` must hold all members of a run tag group or none of them. The workflow
+  stops at the start on a selection that holds only some members, because the result would
+  carry the name of the group and hold only part of its reads
 
 ## Advanced Usage
 
@@ -472,6 +475,8 @@ sample_B1,nanopore,local,/data/B1.fastq.gz,long_reads
 # Process only specific samples
 snakemake --cores 8 --config selected_samples="['sample1','sample2']"
 ```
+
+When a sample has a `run_tag`, select all samples with that `run_tag`.
 
 ### Container Usage
 

@@ -135,6 +135,59 @@ def create_run_tag_directories(config, run_tag):
     benchmark_dir = os.path.join(base_dir, "benchmarks")
     os.makedirs(benchmark_dir, exist_ok=True)
 
+def get_selected_samples(config):
+    """Return the sample names in selected_samples as a list. An empty list means all samples.
+
+    A config file gives a list. The command line can also give one text with commas.
+    """
+    selected = config.get('selected_samples')
+    if not selected:
+        return []
+    if isinstance(selected, str):
+        return [name.strip() for name in selected.split(',')]
+    if isinstance(selected, (list, tuple, set)):
+        return list(selected)
+    return [selected]
+
+def get_group_name(sample, run_tag):
+    """Return the name under which a sample is merged: its run tag, or its own name without one"""
+    if pd.isna(run_tag) or run_tag == '':
+        return sample
+    return run_tag
+
+def find_partial_groups(config, run_tag_samples):
+    """Return the merged groups that selected_samples holds in part.
+
+    run_tag_samples are the groups that load_samples made from the selected samples. The
+    result maps each run tag to two lists: the selected members and the members left out.
+    """
+    if not run_tag_samples or not get_selected_samples(config):
+        return {}
+    sheet = pd.read_csv(config['samples_csv'])
+    if 'run_tag' not in sheet.columns:
+        return {}
+    left_out = {}
+    for sample, run_tag in zip(sheet['sample_name'], sheet['run_tag']):
+        group = get_group_name(sample, run_tag)
+        if group in run_tag_samples and sample not in run_tag_samples[group]:
+            left_out.setdefault(group, []).append(sample)
+    return {group: (run_tag_samples[group], samples) for group, samples in left_out.items()}
+
+def describe_partial_groups(partial_groups):
+    """Return the message for the merged groups that selected_samples holds in part"""
+    lines = [
+        f"ERROR: Cannot process part of the merged group {group}. selected_samples holds "
+        f"{join_names(selected)}, but not {join_names(left_out)}."
+        for group, (selected, left_out) in partial_groups.items()
+    ]
+    lines.append("The workflow merges all members of a group into one result.")
+    lines.append("Add the missing members to selected_samples, or take all members of the group out of it.")
+    return "\n".join(lines)
+
+def join_names(names):
+    """Return sample names as text, separated by commas"""
+    return ", ".join(str(name) for name in names)
+
 def load_samples(config):
     """Load sample information from CSV file and organize run tags"""
     try:
@@ -197,14 +250,9 @@ def load_samples(config):
                     raise ValueError(f"Missing file_path_1 for {row['read_type']} sample {row['sample_name']}")
         
         # Filter samples if specified
-        if config['selected_samples']:
-            if isinstance(config['selected_samples'], str):
-                # Handle comma-separated string from command line
-                selected = config['selected_samples'].split(',')
-                samples_df = samples_df[samples_df['sample_name'].isin(selected)]
-            else:
-                # Handle list from config file
-                samples_df = samples_df[samples_df['sample_name'].isin(config['selected_samples'])]
+        selected = get_selected_samples(config)
+        if selected:
+            samples_df = samples_df[samples_df['sample_name'].isin(selected)]
             
             if samples_df.empty:
                 print("Error: No samples match the selected_samples filter")
@@ -226,11 +274,8 @@ def load_samples(config):
             
             # Group samples by run tag
             for sample, row in samples_df.iterrows():
-                run_tag = row.get('run_tag', '')
-                
                 # If run tag is empty or NaN, use sample name as run tag
-                if pd.isna(run_tag) or run_tag == '':
-                    run_tag = sample
+                run_tag = get_group_name(sample, row.get('run_tag', ''))
                 
                 # Add run tag to effective samples if not already there
                 if run_tag not in effective_samples:
