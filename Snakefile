@@ -17,7 +17,11 @@ from sample_utils import (
     validate_strand_settings,
     is_sample_completed,
     find_partial_groups,
-    describe_partial_groups
+    describe_partial_groups,
+    find_kept_merges_of_other_samples,
+    describe_kept_merges,
+    find_kept_counts_of_another_strandedness,
+    describe_kept_counts
 )
 
 # Import configuration
@@ -115,8 +119,8 @@ def stop_workflow(message):
     print(message, file=sys.stderr)
     sys.exit(1)
 
-# The check of the selected samples runs only in the main process. Snakemake reads this
-# file again in the process of some jobs.
+# The checks of the samples and of earlier files run only in the main process. Snakemake reads this
+# file again in the process of some jobs, while other jobs replace the files that the checks read.
 if workflow.is_main_process:
     partial_groups = find_partial_groups(config, RUN_TAG_SAMPLES)
     if partial_groups:
@@ -147,6 +151,18 @@ for sample in SAMPLES:
             EFFECTIVE_SAMPLES_TO_PROCESS.append(run_tag)
     else:
         EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
+
+if workflow.is_main_process:
+    # Files of an earlier run in the processing folder. Without usable records Snakemake would
+    # copy them as they are, and the sample marker would name other samples or another strandedness.
+    kept_merges = find_kept_merges_of_other_samples(config, EFFECTIVE_SAMPLES_TO_PROCESS, RUN_TAG_SAMPLES)
+    if kept_merges:
+        stop_workflow(describe_kept_merges(config, kept_merges, RUN_TAG_SAMPLES))
+    kept_counts = find_kept_counts_of_another_strandedness(
+        config, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES
+    )
+    if kept_counts:
+        stop_workflow(describe_kept_counts(config, kept_counts))
 
 # Initialize the directory structure. The checks above come first, so a refused run writes nothing.
 try:

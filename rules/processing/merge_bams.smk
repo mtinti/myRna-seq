@@ -72,13 +72,22 @@ rule merge_bams:
             exit 1
         fi
         
-        # Create flag file to indicate completion
-        echo "BAM merging complete for run tag {wildcards.run_tag}" > {output.flag}
-        echo "Timestamp: $(date)" >> {output.flag}
-        echo "Files created:" >> {output.flag}
-        echo "- BAM file: {output.bam}" >> {output.flag}
-        echo "- BAM index: {output.bai}" >> {output.flag}
-        echo "Merged samples: {params.samples}" >> {output.flag}
+        # Create flag file to indicate completion. The Snakefile reads the merged samples from it,
+        # so it appears under its name only when it is whole. An entry that a stopped merge left at
+        # the temporary name is removed. With noclobber the shell does not write through a link there.
+        flag_part="{output.flag}.part"
+        rm -f "$flag_part"
+        set -o noclobber
+        {{
+            echo "BAM merging complete for run tag {wildcards.run_tag}"
+            echo "Timestamp: $(date)"
+            echo "Files created:"
+            echo "- BAM file: {output.bam}"
+            echo "- BAM index: {output.bai}"
+            echo "Merged samples: {params.samples}"
+        }} > "$flag_part"
+        set +o noclobber
+        mv -f "$flag_part" "{output.flag}"
         
         echo "BAM merge complete for {wildcards.run_tag}" >> {log}
         """

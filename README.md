@@ -466,6 +466,9 @@ sample_B1,nanopore,local,/data/B1.fastq.gz,long_reads
 - `selected_samples` must hold all members of a run tag group or none of them. The workflow
   stops at the start on a selection that holds only some members, because the result would
   carry the name of the group and hold only part of its reads
+- The workflow skips a finished group, also after you add a sample to it. Use a new
+  `results_dir` then. When the processing folder still holds alignments that were merged from
+  other members, the workflow stops and names the folders to move aside
 
 ## Advanced Usage
 

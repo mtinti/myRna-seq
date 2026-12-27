@@ -6,6 +6,8 @@ import os
 import pandas as pd
 import shutil
 
+from count_strandedness import find_count_table_problems
+
 def ensure_directories_exist(config):
     """Create the necessary directory structure for the pipeline"""
     # Processing directory
@@ -444,6 +446,115 @@ def validate_feature_attribute(gtf_path, feature_type, attribute_key):
         raise ValueError(
             f"ERROR: Attribute '{attribute_key}' not found for feature type '{feature_type}' in {gtf_path}."
         )
+
+def get_count_table_kind(run_tag, samples_df, run_tag_samples):
+    """Return 'paired' or 'single', as the count tables of a run tag are named.
+
+    A target name can hold a run tag whose samples are not selected. The rules take such a run
+    tag as paired (get_read_type in common.smk), so this function does the same.
+    """
+    first_member = run_tag_samples.get(run_tag, [run_tag])[0]
+    if first_member not in samples_df.index:
+        return "paired"
+    return "paired" if samples_df.loc[first_member, 'read_type'] == 'paired' else "single"
+
+def read_merged_samples(flag_path):
+    """Return the set of samples that the rule merge_bams recorded, or None without a readable record"""
+    try:
+        with open(flag_path, encoding="utf-8", errors="replace") as handle:
+            lines = [line.rstrip("\n") for line in handle if line.startswith("Merged samples: ")]
+    except OSError:
+        return None
+    names = lines[0].split(": ", 1)[1] if len(lines) == 1 else ""
+    if not names.strip():
+        return None
+    return set(names.split(", "))
+
+def find_kept_merges_of_other_samples(config, run_tags, run_tag_samples):
+    """Return the run tags whose kept alignments or counts come from other samples than the sheet lists.
+
+    The result maps each run tag to the set of samples that the kept merge holds, or to None
+    when no record says which samples it holds. A run tag without kept files is left out.
+    """
+    found = {}
+    for run_tag in run_tags:
+        merged_folder = os.path.join(config['processing_dir'], 'merged', str(run_tag))
+        group_folder = os.path.join(config['processing_dir'], str(run_tag))
+        try:
+            group_files = os.listdir(group_folder)
+        except OSError:
+            group_files = []
+        has_group_files = any(
+            name == f"{run_tag}.picard.bam" or name.startswith(f"{run_tag}_counts_") for name in group_files
+        )
+        recorded = read_merged_samples(os.path.join(merged_folder, "merge_complete.flag"))
+        # The names are compared as merge_bams writes them, so that a comma in a name does no harm.
+        expected = set(", ".join(str(sample) for sample in run_tag_samples[run_tag]).split(", "))
+        if recorded == expected:
+            continue
+        # Without its flag the merge runs again, so a merged BAM file alone is not a problem.
+        has_merge = recorded is not None or os.path.exists(os.path.join(merged_folder, "merge_complete.flag"))
+        if has_group_files or has_merge:
+            found[run_tag] = recorded
+    return found
+
+def describe_kept_merges(config, kept_merges, run_tag_samples):
+    """Return the message for kept alignments or counts of other samples than the sheet lists"""
+    lines = ["ERROR: Cannot reuse the merged alignments of these run tags:"]
+    folders = []
+    for run_tag, recorded in kept_merges.items():
+        if recorded is None:
+            held = "The processing folder does not say which samples were merged."
+        else:
+            held = f"The processing folder holds a merge of {join_names(sorted(recorded))}."
+        lines.append(f"  {run_tag}: {held} The sample sheet lists {join_names(run_tag_samples[run_tag])}.")
+        for folder in (os.path.join(config['processing_dir'], 'merged', str(run_tag)),
+                       os.path.join(config['processing_dir'], str(run_tag))):
+            if os.path.exists(folder):
+                folders.append(f"  {folder}")
+    lines.append("Move these folders aside and run the workflow again:")
+    lines.extend(folders)
+    lines.append("The workflow then merges all listed samples again and repeats the steps after the merge.")
+    # The files of a sample are in a folder with its name. That folder is also the one of the run
+    # tag when a sample has no run tag, or when a group has the name of a member.
+    from_the_reads = [str(run_tag) for run_tag in kept_merges if run_tag in run_tag_samples[run_tag]
+                      and os.path.exists(os.path.join(config['processing_dir'], str(run_tag)))]
+    if from_the_reads:
+        lines.append(
+            "The folder of a sample also holds its reads and its alignment. The workflow starts from the "
+            f"reads for: {join_names(from_the_reads)}."
+        )
+    return "\n".join(lines)
+
+def find_kept_counts_of_another_strandedness(config, run_tags, samples_df, run_tag_samples):
+    """Return the run tags whose kept count tables were not made with the requested strandedness.
+
+    The result maps each run tag to one sentence for each table that does not fit.
+    """
+    found = {}
+    for run_tag in run_tags:
+        problems = find_count_table_problems(
+            os.path.join(config['processing_dir'], str(run_tag)), run_tag,
+            get_count_table_kind(run_tag, samples_df, run_tag_samples),
+            config["strandedness"], missing_is_a_problem=False,
+        )
+        if problems:
+            found[run_tag] = problems
+    return found
+
+def describe_kept_counts(config, kept_counts):
+    """Return the message for kept count tables that were not made with the requested strandedness"""
+    lines = [f"ERROR: Cannot reuse the counts of these run tags: {join_names(kept_counts)}."]
+    lines.append(f"This run asks for strandedness {config['strandedness']}.")
+    for problems in kept_counts.values():
+        lines.extend(f"  {problem}" for problem in problems)
+    lines.append("Move these folders aside and run the workflow again:")
+    lines.extend(f"  {os.path.join(config['processing_dir'], str(run_tag))}" for run_tag in kept_counts)
+    lines.append(
+        "The workflow then counts again. It also repeats the other steps after the merge, such as "
+        "duplicate marking, QC and coverage. When the merged alignments are gone too, it starts from the reads."
+    )
+    return "\n".join(lines)
 
 def is_sample_completed(config, sample, samples_df):
     """Check if a sample has already been processed"""

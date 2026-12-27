@@ -4,6 +4,21 @@ Updated to handle run tag groups with a simpler approach
 """
 import os
 import shutil
+import sys
+
+def describe_refused_copy(run_tag, declared_outputs):
+    """Return the sentences that say what a refused copy leaves in the results folder of a run tag.
+
+    Snakemake removes the declared outputs of a rule before its commands run. So a copy that
+    is refused by its first tests has already lost these files of an earlier run.
+    """
+    folder = get_results_path(run_tag)
+    names = " and ".join(sorted(os.path.relpath(path, folder) for path in declared_outputs))
+    them = "it" if len(declared_outputs) == 1 else "them"
+    return (
+        f"No new result was copied. The results of an earlier run stay in {folder}, except for {names}. "
+        f"Snakemake removed {them} before the copy started. The next run with the same settings writes {them} again."
+    )
 
 # Rule to copy final results to the results directory
 # Rule to copy final results to the results directory and optionally clean up processing files
@@ -53,6 +68,12 @@ rule copy_results:
         # Strand settings used for counting
         strandedness = config["strandedness"],
         strand_check = str(config["strand_check"]).lower(),
+        # paired or single, as the count tables are named
+        count_kind = lambda wildcards: get_count_kind(wildcards.run_tag),
+        # Script that reads the strandedness of the count tables
+        count_test = os.path.join(workflow.basedir, "rules", "count_strandedness.py"),
+        # The end of each message of a refused copy
+        refused_copy_note = lambda wildcards, output: describe_refused_copy(wildcards.run_tag, output),
         
         # Config options for copying - convert to lowercase for consistency
         copy_bam = str(config.get("copy_bam", False)).lower(),
@@ -91,6 +112,10 @@ rule copy_results:
             echo "Run tag group containing samples: {params.original_samples}" >> {log}
         fi
         
+        # Test the count tables before any file in the results folder is replaced. The sample marker
+        # records the requested strandedness, so the tables must have been made with it.
+        "{sys.executable}" "{params.count_test}" "{wildcards.run_tag}" {params.count_kind} {params.strandedness} "{params.proc_dir}" "{params.refused_copy_note}" | tee -a "{log}" >&2
+
         # Copy QC directory
         echo "Copying QC directory" >> {log}
         cp -R {params.qc_dir}/* {params.results_qc_dir}/ 2>> {log}
@@ -100,13 +125,17 @@ rule copy_results:
         cp {params.all_bw} {params.results_sample_dir}/ 2>> {log}
         cp {params.unique_bw} {params.results_sample_dir}/ 2>> {log}
         
-        # Copy count files
+        # Copy the two count tables that were tested above. The processing folder can hold others.
         echo "Copying count files" >> {log}
-        cp {params.proc_dir}/{wildcards.run_tag}_counts_*.txt {params.results_sample_dir}/ 2>> {log}
+        for reads in all unique; do
+            cp "{params.proc_dir}/{wildcards.run_tag}_counts_{params.count_kind}_$reads.txt" "{params.results_sample_dir}/" 2>> "{log}"
+        done
 
-        # Copy RPKM files
+        # Copy the RPKM tables of these two count tables
         echo "Copying RPKM files" >> {log}
-        cp {params.proc_dir}/{wildcards.run_tag}_rpkm_*.txt {params.results_sample_dir}/ 2>> {log}
+        for reads in all unique; do
+            cp "{params.proc_dir}/{wildcards.run_tag}_rpkm_{params.count_kind}_$reads.txt" "{params.results_sample_dir}/" 2>> "{log}"
+        done
 
         # Copy the tables and the summary of the strand check if configured
         if [ "{params.strand_check}" = "true" ]; then
