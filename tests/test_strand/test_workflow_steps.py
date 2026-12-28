@@ -41,7 +41,7 @@ def read_steps():
         for job in jobs.values():
             for step in job["steps"]:
                 commands = step.get("run", "")
-                if "snakemake --cores" in commands or "tests/test_strand/" in commands:
+                if any(text in commands for text in ("snakemake --cores", "tests/test_strand/", "tests/test_cram/")):
                     # GitHub uses bash -e when a step names no shell.
                     steps[f"{workflow}: {step['name']}"] = (step.get("shell", "bash -e {0}"), commands)
     return steps
@@ -62,7 +62,7 @@ def run_step(shell, commands, failing_call=0):
 
 def test_a_step_without_a_failure_runs_all_its_commands_and_succeeds():
     steps = read_steps()
-    assert len(steps) == 4, f"Expected 4 steps that run tests. Found {list(steps)}."
+    assert len(steps) == 5, f"Expected 5 steps that run tests. Found {list(steps)}."
     for name, (shell, commands) in steps.items():
         code, calls = run_step(shell, commands)
         assert code == 0, f"The step '{name}' fails although every command succeeds."
@@ -91,6 +91,17 @@ def test_both_workflows_run_every_test_script_that_needs_no_pipeline_tools():
         commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith(workflow))
         missing = [name for name in scripts if name not in elsewhere and f"python tests/test_strand/{name}" not in commands]
         assert not missing, f"{workflow} does not run {missing}."
+
+
+def test_the_pull_request_workflow_runs_every_cram_script_that_needs_no_pipeline_tools():
+    folder = os.path.join(REPOSITORY, "tests", "test_cram")
+    scripts = [name for name in sorted(os.listdir(folder)) if name.startswith("test_") and name.endswith(".py")]
+    commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith("test-PR.yml"))
+    # run_cram_test.sh runs these two.
+    missing = [name for name in scripts if name not in ("test_cram_settings.py", "test_cram_tools.py")
+               and f"python tests/test_cram/{name}" not in commands]
+    assert not missing, f"test-PR.yml does not run {missing}."
+    assert "bash tests/test_cram/run_cram_test.sh" in commands, "test-PR.yml does not run the CRAM test."
 
 
 if __name__ == "__main__":

@@ -98,6 +98,13 @@ jobs:
           echo "Checking that a failed test ends its step of the GitHub workflows with an error..."
           python tests/test_strand/test_workflow_steps.py
 
+          echo "Checking that no BAM file is removed and no CRAM file is replaced without a whole, checked CRAM file..."
+          python tests/test_cram/test_cram_copy.py
+          python tests/test_cram/test_cram_resume.py
+
+          echo "Checking that the CRAM scripts remove only what they made..."
+          python tests/test_cram/test_output_folders.py
+
       - name: Test that the counts follow the strandedness setting on synthetic data
         shell: bash -l {0}
         run: |
@@ -112,6 +119,8 @@ jobs:
       - name: Test that write_cram writes a CRAM file with the reads and the alignments of the BAM file on synthetic data
         shell: bash -l {0}
         run: |
+          # bash -l goes on after a command that fails, unless this line is here.
+          set -eo pipefail
           source "${HOME}/conda/etc/profile.d/conda.sh"
           conda activate snakemake
 

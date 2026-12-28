@@ -51,12 +51,17 @@ def read_table(name):
 
 
 def run_tags_and_samples():
-    """Return {run tag: (read type, [samples])} from the sample sheet of the test."""
+    """Return {run tag: (read type, {sample: line in cram_samples.txt})} from the sample sheet of the test.
+
+    The line holds the name of the sample and the md5 sum of each read file, or "-" when the sheet has no sum.
+    """
     tags = {}
     with open(os.path.join(HERE, "samples_cram.csv")) as handle:
         for row in csv.DictReader(handle):
             tag = row["run_tag"] or row["sample_name"]
-            tags.setdefault(tag, (row["read_type"], []))[1].append(row["sample_name"])
+            columns = ("checksum_1", "checksum_2") if row["read_type"] == "paired" else ("checksum_1",)
+            line = "\t".join([row["sample_name"], *(row.get(column) or "-" for column in columns)])
+            tags.setdefault(tag, (row["read_type"], {}))[1][row["sample_name"]] = line
     return tags
 
 
@@ -118,9 +123,9 @@ def check_cram_of_run_tag(tag, read_type, samples, expected, places, arguments):
     results, processing = arguments.results, arguments.processing
     folder = os.path.join(results, tag)
     cram = os.path.join(folder, f"{tag}.cram")
-    names = [f"{tag}.cram", f"{tag}.cram.crai", f"{tag}.cram.md5", "cram_check.tsv"]
+    names = [f"{tag}.cram", f"{tag}.cram.crai", "cram_samples.txt", f"{tag}.cram.md5", "cram_check.tsv"]
     missing = [name for name in names if not os.path.isfile(os.path.join(folder, name))]
-    if not check(not missing, f"{tag}: the results hold the CRAM, its index, its md5 sum and the report of the checks",
+    if not check(not missing, f"{tag}: the results hold the CRAM, its index, its list of samples, its md5 file and the report of the checks",
                  f"missing: {missing}"):
         return
 
@@ -129,12 +134,19 @@ def check_cram_of_run_tag(tag, read_type, samples, expected, places, arguments):
     check(list(report) == CHECKS and all(result == "pass" for result in report.values()),
           f"{tag}: the report holds the six checks, and each says pass", f"found {report}")
 
-    with open(cram, "rb") as handle:
-        md5 = hashlib.md5(handle.read()).hexdigest()
+    md5 = {}
+    for name in names[:3]:
+        with open(os.path.join(folder, name), "rb") as handle:
+            md5[name] = hashlib.md5(handle.read()).hexdigest()
     with open(os.path.join(folder, f"{tag}.cram.md5")) as handle:
         recorded = handle.read()
-    check(recorded == f"{md5}  {tag}.cram\n", f"{tag}: the md5 file holds the md5 sum of the CRAM in the results",
-          f"file {recorded!r}, CRAM {md5}")
+    check(recorded == "".join(f"{value}  {name}\n" for name, value in md5.items()),
+          f"{tag}: the md5 file holds the md5 sums of the CRAM, of its index and of its list of samples in the results",
+          f"file {recorded!r}, results {md5}")
+    with open(os.path.join(folder, "cram_samples.txt")) as handle:
+        listed = handle.read().splitlines()
+    check(listed == list(samples.values()), f"{tag}: the list of samples names each sample with the md5 sums of its reads in the sample sheet",
+          f"found {listed}, expected {list(samples.values())}")
 
     header = samtools(["view", "-H", cram], arguments.samtools)
     records = samtools(["view", "-T", REFERENCE, cram], arguments.samtools)
@@ -257,7 +269,8 @@ def check_no_cram(tag, read_type, samples, arguments):
         for folder, directories, names in os.walk(root):
             # The names of the samples hold the word CRAM, so the test looks at the endings.
             found += [os.path.join(folder, name) for name in names + directories
-                      if name == "cram" or name.startswith("cram_check") or ".cram" in name]
+                      if name in ("cram", "cram_samples.txt", "cram_reference.tsv", "checked_bam.md5")
+                      or name.startswith("cram_check") or ".cram" in name]
     check(not found, f"{tag}: write_cram is off and the run left no CRAM file, report or folder", f"found {found}")
     with open(os.path.join(results, tag, "copy_complete.txt")) as handle:
         check("CRAM file" not in handle.read(), f"{tag}: copy_complete.txt does not mention a CRAM file")

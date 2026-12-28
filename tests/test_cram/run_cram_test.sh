@@ -18,20 +18,67 @@
 #      and the workflow runs again with cleanup_processing on.
 #   7. The remedy that the message gives: the folder of the damaged CRAM is removed and
 #      the workflow runs again. It writes a new CRAM and finishes.
+#   8. test_cram_tools.py: damaged files and stopped runs, each in a copy of a finished run,
+#      and one run with strand_check and write_cram on the data of the strand test.
 #
 # The script needs samtools to read the CRAM files. It takes the one in SAMTOOLS, or on the
-# PATH, or in the conda environments that Snakemake made in .snakemake/conda.
-# The output goes to tests/test_cram/test_out, or to the folder in CRAM_TEST_OUT.
-# Exit code 0: every check passed. 1: at least one check failed.
+# PATH, or one of version 1.24 or newer in the conda environments that Snakemake made.
+#
+# The output goes to tests/test_cram/test_out. The script empties that folder first. With
+# CRAM_TEST_OUT the output goes to a new folder inside the folder that it names, and the
+# script leaves everything else there as it is. A relative path starts at your folder.
+# The pipeline runs in a copy of the workflow, so the .snakemake folder of the checkout stays
+# as it is. With --use-conda the environments go to .snakemake/conda of the checkout, unless
+# the options name another folder with --conda-prefix.
+# Exit code 0: every check passed. 1: at least one check failed, or the test could not start.
 
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+CALLER=$PWD
+cd "$(dirname "$0")/../.." || exit 1
+REPOSITORY=$PWD
 
-OUT=${CRAM_TEST_OUT:-tests/test_cram/test_out}
+if [[ -n "${CRAM_TEST_OUT:-}" ]]; then
+    parent=$CRAM_TEST_OUT
+    [[ "$parent" == /* ]] || parent=$CALLER/$parent
+    mkdir -p "$parent" && OUT=$(mktemp -d "${parent%/}/cram_test.XXXXXX") && [[ -d "$OUT" ]] || {
+        echo "Cannot make a folder for the output in $parent. Set CRAM_TEST_OUT to a folder that you can write to."
+        exit 1
+    }
+else
+    OUT=$REPOSITORY/tests/test_cram/test_out
+    rm -rf "$OUT"
+    mkdir -p "$OUT" || exit 1
+fi
+echo "Output folder: $OUT"
+
+use_conda=0
+conda_prefix=
+previous=
+for option in "$@"; do
+    case "$option" in
+        --use-conda) use_conda=1 ;;
+        --conda-prefix=*) conda_prefix=${option#*=} ;;
+    esac
+    [[ "$previous" != --conda-prefix ]] || conda_prefix=$option
+    previous=$option
+done
+if (( use_conda )) && [[ -z "$conda_prefix" ]]; then
+    conda_prefix=$REPOSITORY/.snakemake/conda
+    set -- --conda-prefix "$conda_prefix" "$@"
+fi
+if [[ "${SAMTOOLS:-}" == */* && "$SAMTOOLS" != /* ]]; then
+    SAMTOOLS=$CALLER/$SAMTOOLS
+fi
+
+# The output folders of this script and the work folders of run_probes.sh can be inside the
+# checkout, also those of earlier runs. The copy leaves them out by their names.
+mkdir "$OUT/workflow" || exit 1
+tar --exclude='cram_test.??????' --exclude='cram_probes.??????' --exclude=test_out --exclude=__pycache__ \
+    -cf - Snakefile config.yaml rules envs tests/test_cram tests/test_strand | tar -C "$OUT/workflow" -xf - || exit 1
+cd "$OUT/workflow" || exit 1
+
 PYTHON=${PYTHON:-python3}
 failed=0
-rm -rf "$OUT"
-mkdir -p "$OUT"
 
 run_pipeline() { # <processing folder> <results folder> <config values, space separated> <snakemake options...>
     local processing=$1 results=$2 extra=$3
@@ -40,13 +87,20 @@ run_pipeline() { # <processing folder> <results folder> <config values, space se
     snakemake --cores 4 "$@" --config \
         processing_dir="$processing" \
         results_dir="$results" \
-        benchmark_dir="$OUT/benchmarks" \
+        benchmark_dir="../benchmarks" \
         reference_fasta="tests/test_cram/genome/cram_genome.fa" \
         gtf_file="tests/test_cram/genome/cram_annotation.gtf" \
         samples_csv="tests/test_cram/samples_cram.csv" \
         $extra \
         cores_align=2 cores_coverage=2 cores_fastp=2 cores_featurecounts=2 \
         cores_flagstat=2 cores_nanopore_align=2 max_cores=2
+}
+
+# The other conda environments of the workflow can hold an older samtools.
+is_new_samtools() { # <samtools>
+    local version
+    [[ -x "$1" ]] && version=$("$1" --version 2> /dev/null) && [[ "$version" =~ ^samtools\ ([0-9]+)\.([0-9]+) ]] &&
+        (( BASH_REMATCH[1] > 1 || (BASH_REMATCH[1] == 1 && 10#${BASH_REMATCH[2]} >= 24) ))
 }
 
 find_samtools() {
@@ -56,8 +110,8 @@ find_samtools() {
     elif command -v samtools > /dev/null 2>&1; then
         command -v samtools
     else
-        for candidate in .snakemake/conda/*/bin/samtools; do
-            if [[ -x "$candidate" ]]; then
+        for candidate in "${conda_prefix:-$REPOSITORY/.snakemake/conda}"/*/bin/samtools; do
+            if is_new_samtools "$candidate"; then
                 echo "$candidate"
                 return
             fi
@@ -68,7 +122,7 @@ find_samtools() {
 refused() { # <label> <config values> <text that the message must hold> <snakemake options...>
     local label=$1 extra=$2 text=$3
     shift 3
-    if run_pipeline "$OUT/$label/processing" "$OUT/$label/results" "$extra" --dry-run "$@" > "$OUT/refused_$label.log" 2>&1; then
+    if run_pipeline "../$label/processing" "../$label/results" "$extra" --dry-run "$@" > "$OUT/refused_$label.log" 2>&1; then
         echo "FAIL  the workflow accepted $extra"
         failed=1
     elif grep -q "$text" "$OUT/refused_$label.log"; then
@@ -97,16 +151,18 @@ full_run() { # <label> <config values> <write_cram on|off> <copy_bam on|off> <cl
     local label=$1 extra=$2 write_cram=$3 copy_bam=$4 cleanup=$5 samtools_path
     shift 5
     echo "== Pipeline run \"$label\": $extra"
-    if run_pipeline "$OUT/$label/processing" "$OUT/$label/results" "$extra" "$@" > "$OUT/snakemake_$label.log" 2>&1; then
-        samtools_path=$(find_samtools)
-        if [[ -z "$samtools_path" ]]; then
-            echo "FAIL  no samtools to read the CRAM files with. Set SAMTOOLS to its path"
-            failed=1
-            return
+    if run_pipeline "../$label/processing" "../$label/results" "$extra" "$@" > "$OUT/snakemake_$label.log" 2>&1; then
+        # Without write_cram no CRAM file is read. The conda environment of samtools can also be missing until a run writes one.
+        samtools_path=
+        if [[ "$write_cram" == on ]]; then samtools_path=$(find_samtools); fi
+        if [[ "$write_cram" == on && -z "$samtools_path" ]]; then
+            echo "FAIL  no samtools is on the PATH, and none of version 1.24 or newer is in ${conda_prefix:-$REPOSITORY/.snakemake/conda}. Set SAMTOOLS to the path of samtools and run the test again."
+            echo "CRAM test: FAILED"
+            exit 1
         fi
         "$PYTHON" tests/test_cram/check_cram_results.py --results "$OUT/$label/results" \
             --processing "$OUT/$label/processing" --write-cram "$write_cram" --copy-bam "$copy_bam" \
-            --cleanup "$cleanup" --samtools "$samtools_path" || failed=1
+            --cleanup "$cleanup" ${samtools_path:+--samtools "$samtools_path"} || failed=1
     else
         echo "FAIL  the pipeline run \"$label\" ended with an error"
         tail -n 40 "$OUT/snakemake_$label.log"
@@ -137,7 +193,7 @@ with open(path, "rb") as handle:
 with open(path, "wb") as handle:
     handle.write(content[:-100])
 PY
-    if run_pipeline "$OUT/kept/processing" "$OUT/failed_check/results" "write_cram=True copy_bam=False cleanup_processing=True" "$@" > "$OUT/snakemake_failed_check.log" 2>&1; then
+    if run_pipeline "../kept/processing" "../failed_check/results" "write_cram=True copy_bam=False cleanup_processing=True" "$@" > "$OUT/snakemake_failed_check.log" 2>&1; then
         echo "FAIL  the workflow finished although the CRAM of $SAMPLE was cut short"
         failed=1
     else
@@ -174,14 +230,14 @@ PY
     fi
 
     echo "== The remedy of the message: remove the folder of the CRAM and run again"
-    if grep -q "To write the CRAM file again, remove the folder $OUT/kept/processing/$SAMPLE/cram and start the workflow again" "$OUT/snakemake_failed_check.log"; then
+    if grep -q "To write the CRAM file again, remove the folder ../kept/processing/$SAMPLE/cram and start the workflow again" "$OUT/snakemake_failed_check.log"; then
         echo "PASS  the message says how to write the CRAM again"
     else
         echo "FAIL  the message does not say how to write the CRAM again"
         failed=1
     fi
     rm -rf "$OUT/kept/processing/$SAMPLE/cram"
-    if run_pipeline "$OUT/kept/processing" "$OUT/failed_check/results" "write_cram=True copy_bam=False cleanup_processing=True" "$@" > "$OUT/snakemake_after_the_remedy.log" 2>&1; then
+    if run_pipeline "../kept/processing" "../failed_check/results" "write_cram=True copy_bam=False cleanup_processing=True" "$@" > "$OUT/snakemake_after_the_remedy.log" 2>&1; then
         echo "PASS  the workflow finishes after the folder of the damaged CRAM was removed"
         "$PYTHON" tests/test_cram/check_cram_results.py --results "$OUT/failed_check/results" \
             --processing "$OUT/kept/processing" --write-cram on --copy-bam off --cleanup on \
@@ -192,6 +248,9 @@ PY
         failed=1
     fi
 fi
+
+echo "== Damaged files and stopped runs"
+SAMTOOLS=$(find_samtools) "$PYTHON" tests/test_cram/test_cram_tools.py "$@" || failed=1
 
 if (( failed )); then
     echo "CRAM test: FAILED"

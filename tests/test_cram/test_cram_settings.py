@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 REPOSITORY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(REPOSITORY, "rules"))
 
+from cram_workflow import cram_files  # noqa: E402
 from sample_utils import is_sample_completed, validate_cram_settings  # noqa: E402
 
 
@@ -64,33 +65,38 @@ def test_remove_duplicates_alone_and_write_cram_alone_are_accepted():
         assert refused(dict(config)) is None, config
 
 
-def test_with_write_cram_on_a_sample_without_its_cram_files_is_not_complete():
+def test_with_write_cram_on_a_sample_is_complete_only_with_its_whole_cram_files():
     import pandas as pd
 
     samples = pd.DataFrame({"read_type": ["single"]}, index=["S1"])
-    cram_files = ("S1.cram", "S1.cram.crai", "S1.cram.md5", "cram_check.tsv")
+    files = {**cram_files("S1", "new", ["STRAND_SINGLE_SENSE"]), "copy_complete.txt": "Results copied successfully for S1\n- CRAM file\n"}
     with tempfile.TemporaryDirectory() as results:
         sample_folder = os.path.join(results, "S1")
         os.makedirs(sample_folder)
+
+        def write(name, content):
+            with open(os.path.join(sample_folder, name), "w") as out:
+                out.write(content)
+
+        def is_complete(**settings):
+            return is_sample_completed({"results_dir": results, **settings}, "S1", samples)
+
         for name in ("S1_counts_single_all.txt", "S1_counts_single_unique.txt", "S1_rpkm_single_all.txt",
                      "S1_rpkm_single_unique.txt", "S1_all.bw", "S1_unique.bw"):
-            open(os.path.join(sample_folder, name), "w").close()
-        assert is_sample_completed({"results_dir": results, "write_cram": False}, "S1", samples)
-        assert is_sample_completed({"results_dir": results}, "S1", samples)
-        assert not is_sample_completed({"results_dir": results, "write_cram": True}, "S1", samples)
-        # Each of the four files is needed: with one missing the sample is not complete.
-        for missing in cram_files:
-            for name in cram_files:
-                path = os.path.join(sample_folder, name)
-                if name == missing:
-                    if os.path.exists(path):
-                        os.remove(path)
-                else:
-                    open(path, "w").close()
-            assert not is_sample_completed({"results_dir": results, "write_cram": True}, "S1", samples), missing
-        for name in cram_files:
-            open(os.path.join(sample_folder, name), "w").close()
-        assert is_sample_completed({"results_dir": results, "write_cram": True}, "S1", samples)
+            write(name, "")
+        assert is_complete(write_cram=False) and is_complete()
+        assert not is_complete(write_cram=True), "A sample without CRAM files counts as finished."
+        for name, content in files.items():
+            write(name, content)
+        assert is_complete(write_cram=True), "A sample with whole CRAM files does not count as finished."
+        # Each of the files is needed, and an empty file does not count.
+        for name, content in files.items():
+            write(name, "")
+            assert not is_complete(write_cram=True), f"A sample with an empty {name} counts as finished."
+            os.remove(os.path.join(sample_folder, name))
+            assert not is_complete(write_cram=True), f"A sample without {name} counts as finished."
+            write(name, content)
+        assert is_complete(write_cram=True)
 
 
 def main():

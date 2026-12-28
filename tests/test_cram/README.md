@@ -20,8 +20,10 @@ bash tests/test_cram/run_cram_test.sh --use-conda
 The script passes its arguments on to Snakemake. Leave `--use-conda` out when the tools of
 the pipeline are on the PATH, for example inside the container. The script needs samtools
 to read the CRAM files. It takes the one named in the variable `SAMTOOLS`, or the one on
-the PATH, or the one in the conda environments that Snakemake made. The output goes to
-`tests/test_cram/test_out`.
+the PATH, or one of version 1.24 or newer in the conda environments that Snakemake made. The output goes to
+`tests/test_cram/test_out`, which the script empties first. With the variable `CRAM_TEST_OUT`
+the output goes to a new folder inside the folder that it names, and the script leaves
+everything else there as it is.
 
 The script ends with `CRAM test: passed` and exit code 0, or with `CRAM test: FAILED` and
 exit code 1. Every check prints one line that starts with `PASS` or `FAIL`.
@@ -36,11 +38,16 @@ exit code 1. Every check prints one line that starts with `PASS` or `FAIL`.
 | Run "cleaned" | `write_cram=True`, `copy_bam=False`, `cleanup_processing=True` | CRAM in the results. No BAM left anywhere |
 | A failed check | Run "kept" again with `cleanup_processing=True`, after the CRAM of CRAM_PAIRED was cut short by 100 bytes | The workflow stops and names the check `file_end`. The three BAM files of CRAM_PAIRED are still there. The results hold no CRAM of it |
 | The remedy of the message | The same run again, after the folder of the damaged CRAM was removed | The workflow writes a new CRAM and finishes. The results pass the checks of run "cleaned" |
+| `test_cram_tools.py` | One run of CRAM_SINGLE, then one copy of its files for each check | Damaged files and stopped programs, a BAM file that changed after the checks, kept files of other reads than the sheet lists, reads from SRA (a function takes the place of the download), another reference and an old index of it, results of earlier runs and a merged group whose sheet changed |
+| `test_cram_tools.py` | BAM and CRAM files that the test writes itself, and runs on its own reads and FASTA files | Pairs whose records start at one position: samtools reads the other sign of the template length, and the check `alignments` accepts this difference and no other. A FASTA file with sequences without bases: the check `reference` leaves them out and finds every other difference |
+| `test_cram_tools.py` | One run on the data of `tests/test_strand` with `strand_check=True`, `strandedness=1`, `write_cram=True` and `cleanup_processing=True` | The counts and strand tables have the expected values. The CRAM file of each sample passed its checks and holds every read |
 
 For each run tag of a run with `write_cram` on, `check_cram_results.py` checks:
 
-- the four files in the results (`.cram`, `.cram.crai`, `.cram.md5`, `cram_check.tsv`),
-  the six `pass` lines of the report and the md5 sum of the CRAM;
+- the five files in the results (`.cram`, `.cram.crai`, `.cram.md5`, `cram_samples.txt`,
+  `cram_check.tsv`), the six `pass` lines of the report and the md5 sums of the CRAM, of its
+  index and of the list of samples;
+- the names and md5 sums in the list of samples against the sample sheet;
 - the names, lengths and md5 sums of the sequences in the CRAM header against the genome;
 - the numbers of records, reads, placed reads, secondary and supplementary records
   against `expected_records.tsv`;
@@ -51,6 +58,26 @@ For each run tag of a run with `write_cram` on, `check_cram_results.py` checks:
 - every record of the CRAM against the same record of each BAM that is left, field by
   field;
 - which BAM files exist in the results and in the processing folder.
+
+## Checks that need no pipeline tools
+
+These scripts need only Snakemake. Text files take the place of the CRAM files, and each check
+runs the real workflow in a copy of the repository in a temporary folder.
+
+| Script | What it checks |
+|--------|----------------|
+| `test_cram_copy.py` | The copy to the results: damaged, changed or missing files, failed and killed copies, links and folders in the results, another reference or an index that does not fit it, sequences without bases, kept files or results of other reads, and two runs that copy the same sample at the same time. No BAM file is removed before the copy is whole, and none that changed after the checks |
+| `test_cram_resume.py` | `write_cram` on the results of earlier runs: what is skipped, what is made again, and which CRAM files stop the start. A FASTA file, its index or results that the cleanup would remove, also results of samples that the run does not process and results folders with another name, and sample names that share a folder. Each way out of a message is tried |
+| `test_output_folders.py` | `run_cram_test.sh` and `run_probes.sh` remove only what they made. Which samtools the test takes, and what the probes store |
+
+```bash
+python tests/test_cram/test_cram_copy.py
+python tests/test_cram/test_cram_resume.py
+python tests/test_cram/test_output_folders.py
+```
+
+Add the names of single checks to run only these. `cram_workflow.py` holds the functions that
+the scripts share.
 
 ## The data
 
@@ -132,7 +159,9 @@ join fit the second place by chance.
 
 `probes/run_probes.sh` needs snakemake, samtools and python3 on the PATH. It runs the
 pipeline once with `write_cram` on, then works in two parts. `probes/output/` holds its
-output.
+output. The script replaces these files only after all probes ran. Its work files go to
+`tests/test_cram/test_out/probes`, or to a new folder inside the one that the variable
+`PROBE_WORK` names.
 
 **Damaged copies.** For each of the four run tags the script makes copies of the CRAM
 with one damage each (`probes/damage_sam.py`) and runs `rules/scripts/cram_check.sh` on
@@ -158,16 +187,16 @@ on a file that samtools cannot read.
 | `secondary_removed`, `supplementary_removed` (nanopore run tag) | `read_count`, `alignments` |
 | `missing_index`, `index_of_another_file`, `stale_index` (the index of a CRAM that held one read more) | `index` |
 
-`<run tag>.tsv` has one line per probe, and `<run tag>_reports.txt` the report of each.
+`<run tag>.tsv` has one line per probe, and `<run tag>_reports.txt` the report of each. samtools
+prints its error lines in an order that changes from run to run. So the stored reports say "error
+lines of samtools" in their place, and the work folder holds the reports with these lines.
 
-Three of these probes found gaps in `samtools checksum` (versions 1.22 and 1.23). Its sums
-do not change when the template length changes, or when one of the flags "secondary",
-"fails quality checks", "duplicate" or "supplementary" changes. The release notes of
-samtools 1.25 say that the option for the mate fields gave wrong sums before version
-1.24. The check
-`alignments` therefore also compares the md5 sum of the first nine fields of every record:
+These probes found gaps in `samtools checksum`. Its sums do not change when one of the flags
+"secondary", "fails quality checks", "duplicate" or "supplementary" changes (seen with samtools
+1.22, 1.23 and 1.25). Before version 1.24 its sums of the mate fields are wrong, and they do not
+change when the template length changes. The check `alignments` therefore compares the first nine fields of every record:
 name, flag, sequence name, position, mapping quality, CIGAR, and sequence name, position
-and template length of the mate.
+and template length of the mate. It does not use the sums of the mate fields.
 
 **The workflow on a changed processing folder.** Each probe copies the processing folder
 of the first run, changes one thing and runs the workflow with `cleanup_processing=True`.
@@ -184,5 +213,6 @@ The workflow must stop, and every BAM file of the run tag must still be there.
 | `unchanged` | Nothing | Nowhere: the workflow finishes, the BAM files are removed and the results hold the CRAM |
 
 `probes/output/summary.txt` has one line per probe. The stored output comes from a run
-inside the container of the pipeline (samtools 1.23, Snakemake 9.16.3), without
-`--use-conda`.
+inside the container `mtinti/rna_seq:2026-12-27` (samtools 1.25, Snakemake 9.27.2), without
+`--use-conda`. With samtools 1.23 only the system error in the line
+`index` of the damage `truncated` has another text.

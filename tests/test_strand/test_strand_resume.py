@@ -670,6 +670,77 @@ def test_a_stop_on_a_target_name_after_a_cleanup_adds_only_the_reference_files()
         assert made == reference, f"The stopped run made {made - reference} in the processing folder."
 
 
+def check_target_refused(copy, target, sentences, *options, **settings):
+    """Check that a run with a target name and cleanup stops with the sentences and leaves the results and the processing files"""
+    before = copy.snapshot("results"), {path: held for path, held in copy.snapshot("processing").items() if "/reference" not in path}
+    for start in (("-f", target), ("--dry-run", target), ("--unlock", target)):
+        run = copy.snakemake(*start, *options, cleanup=True, **settings)
+        after = copy.snapshot("results"), {path: held for path, held in copy.snapshot("processing").items() if "/reference" not in path}
+        assert after == before, f"The run with {start} changed the results or the processing files. {run.tail()}"
+        if start[0] == "--unlock" and run.code == 0:
+            continue  # Some versions of Snakemake unlock before they build the job graph.
+        assert run.code == 1, f"The run with {start} does not stop. {run.tail()}"
+        for sentence in sentences:
+            assert sentence in run.errors, f"The message does not say '{sentence}'. {run.tail()}"
+        assert "Traceback" not in run.text, run.tail()
+
+
+def test_a_target_name_of_a_group_that_is_not_selected_stops_and_keeps_the_processing_files():
+    message = ("ERROR: Cannot copy the results of GROUP. None of the selected samples belongs to it. Add all samples of GROUP to "
+               "selected_samples, or leave the target name out.")
+    for merged in ([PAIRED, PAIRED_2], [PAIRED]):
+        with WorkflowCopy() as copy:
+            sheet = copy.write_sheet({SINGLE: "", **GROUP})
+            copy.keep_processing("GROUP", [PAIRED, PAIRED_2], strand=True, merged=merged)
+            for target in marker_and_summary("GROUP"):
+                check_target_refused(copy, target, [message], sheet=sheet, selected=SINGLE, strand_check=True)
+            # Both ways out of the message
+            check_scheduled(copy.dry_run(sheet=sheet, selected=SINGLE, strand_check=True), {"copy_results": 1})
+            if merged == [PAIRED, PAIRED_2]:
+                run = copy.snakemake(target, sheet=sheet, selected=f"{PAIRED},{PAIRED_2}", strand_check=True)
+                check_scheduled(run, {"copy_results": 1})
+                assert copy.exists(target), f"The run did not make the target. {run.tail()}"
+
+
+def test_a_target_name_that_has_no_results_of_its_own_stops():
+    # A member of a group has its results under the name of the group.
+    for name in (PAIRED, "MISSPELT"):
+        with WorkflowCopy() as copy:
+            sheet = copy.write_sheet(GROUP)
+            copy.keep_processing(name, [PAIRED], strand=True)
+            message = (f"ERROR: Cannot copy the results of {name}. No sample or merged group of the sample sheet has results with this name. "
+                       "The results of a merged group have the name of its run tag. Correct the target name, or leave it out.")
+            check_target_refused(copy, f"results/{name}/copy_complete.txt", [message], sheet=sheet)
+            check_scheduled(copy.dry_run(sheet=sheet), {"copy_results": 1})
+            check_scheduled(copy.dry_run("results/GROUP/copy_complete.txt", sheet=sheet), {"copy_results": 1})
+
+
+def test_a_target_name_of_a_finished_group_stops_on_a_kept_merge_of_other_samples():
+    for merged in ([PAIRED], [PAIRED, PAIRED_2, SINGLE]):
+        with WorkflowCopy() as copy:
+            sheet = copy.write_sheet(GROUP)
+            copy.finish("GROUP", strand=True)
+            copy.keep_processing("GROUP", [PAIRED, PAIRED_2], strand=True, merged=merged)
+            settings = {"sheet": sheet, "strand_check": True}
+            for target in marker_and_summary("GROUP"):
+                check_target_refused(copy, target, ["ERROR: Cannot reuse the merged alignments of these run tags:",
+                                                    "The processing folder holds a merge of"], **settings)
+            check_nothing_scheduled(copy.dry_run(**settings))
+
+
+def test_a_target_name_of_a_finished_sample_stops_on_kept_counts_of_another_strandedness():
+    with WorkflowCopy() as copy:
+        copy.finish(PAIRED, strand=True)
+        copy.keep_processing(PAIRED, [PAIRED], strand=True, strandedness=2)
+        settings = {"selected": PAIRED, "strand_check": True}
+        for target in marker_and_summary(PAIRED):
+            check_target_refused(copy, target, [f"ERROR: Cannot reuse the counts of these run tags: {PAIRED}."], **settings)
+        check_nothing_scheduled(copy.dry_run(**settings))
+        copy.move_aside(f"processing/{PAIRED}")
+        copy.move_aside("results")
+        check_scheduled(copy.dry_run(target, **settings), {"copy_results": 1})
+
+
 def test_the_process_of_a_copy_job_does_not_stop_on_counts_that_the_running_workflow_replaces():
     with WorkflowCopy() as copy:
         finish_with_newer_processing_files(copy, PAIRED, [PAIRED], 0, 0)
