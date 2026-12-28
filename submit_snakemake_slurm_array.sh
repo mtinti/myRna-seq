@@ -16,8 +16,10 @@
 # It copies the
 # workflow code there, runs Snakemake for its sample, checks the result, copies the result
 # folder to RESULTS_DIR/<name> and removes its folder. RESULTS_DIR/<name> appears only
-# when it is complete. A task whose result folder exists ends at once, so a whole array
-# can be submitted again without harm.
+# when it is complete. When it exists already, the task asks the workflow whether the
+# results fit the sample sheet and the configuration file. The task then ends at once: as
+# completed when nothing is missing, otherwise as failed with the reason. It never changes
+# a result folder that exists, so a whole array can be submitted again without harm.
 #
 # CLUSTER_SLURM_INSTRUCTIONS.md describes the setup, the choice between this script and
 # submit_snakemake_slurm.sh, and how to find and repeat a failed task.
@@ -60,9 +62,10 @@ WORK_ROOT=${WORK_ROOT:-${TMPDIR:-/tmp}}
 CONFIGFILE=${CONFIGFILE:-config.yaml}
 # The sample sheet with every sample of the array.
 SAMPLES_CSV=${SAMPLES_CSV:-samples.csv}
-# Reference FASTA (name ending in .fa) and annotation (GTF or GFF). When a bowtie2 index
-# with the same prefix lies next to the FASTA, the task uses it. Otherwise the workflow
-# builds the index in every task.
+# Reference FASTA (name ending in .fa) and annotation (GTF or GFF). The task uses the
+# bowtie2 index next to the FASTA when the file REFERENCE.md5 in the same folder lists the
+# md5 of the FASTA and of the six index files, and all of them match. Otherwise the
+# workflow builds the index in every task.
 REFERENCE_FASTA=${REFERENCE_FASTA:-/path/to/genome.fa}
 GTF_FILE=${GTF_FILE:-/path/to/annotation.gtf}
 # Where the finished result folders go, one per task.
@@ -133,17 +136,30 @@ fi
 
 if [[ "${1:-}" == --status ]]; then
     # One line per task: completed when the result folder is there, otherwise the state
-    # that Slurm reports for the task in the given arrays. A later array replaces an
-    # earlier one, so list the job ids in the order of submission.
+    # that Slurm reports for the newest job of the task in the given arrays. A failed job
+    # that is newer than the results shows too, because they may not fit its settings.
     shift
     (( $# >= 1 )) || fail "give the job id of every array that was submitted for this sheet"
-    records=$(sacct -j "$(IFS=,; echo "$*")" -P -n --format=JobID,State,Elapsed,MaxRSS)
+    records=$(sacct -j "$(IFS=,; echo "$*")" -P -n --format=JobID,State,Elapsed,MaxRSS,Submit)
     printf 'task\tname\tstate\tjob\telapsed\tmax_rss\n'
     while IFS=$'\t' read -r task name _samples; do
-        line=$(awk -F'|' -v task="$task" '
+        finished=0 made_by=""
+        if [[ -s "$RESULTS_DIR/$name/copy_complete.txt" ]]; then
+            finished=1
+            # The task that made the results wrote its id next to them.
+            [[ -s "$RESULTS_DIR/$name/slurm_job.txt" ]] && read -r made_by < "$RESULTS_DIR/$name/slurm_job.txt"
+        fi
+        printf '%s\t%s\t' "$task" "$name"
+        awk -F'|' -v task="$task" -v finished="$finished" -v made_by="$made_by" '
+            # The newest job is the one with the latest time of submission. sacct does not
+            # promise an order of its rows.
+            function note(job, word, time, submitted) {
+                state[job] = word; elapsed[job] = time
+                if (newest == "" || submitted >= newest_time) { newest = job; newest_time = submitted }
+            }
             { split($1, id, "."); n = split(id[1], part, "_") }
-            n == 2 && part[2] == task && id[2] == "" { job = id[1]; split($2, word, " "); state = word[1]; elapsed = $3; rss = "" }
-            n == 2 && part[2] == task && id[2] == "batch" { rss = $4 }
+            n == 2 && part[2] == task && id[2] == "" { split($2, words, " "); note(id[1], words[1], $3, $5) }
+            n == 2 && part[2] == task && id[2] == "batch" { rss[id[1]] = $4 }
             # Tasks that still wait share one line, for example 123_[4,6-9%2].
             n == 2 && part[2] ~ /^\[/ {
                 spec = part[2]; gsub(/[][]/, "", spec); sub(/%.*/, "", spec)
@@ -153,26 +169,22 @@ if [[ "${1:-}" == --status ]]; then
                     if (split(piece[k], with_step, ":") == 2) { step = with_step[2]; piece[k] = with_step[1] }
                     ends = split(piece[k], range, "-")
                     if (ends == 1) range[2] = range[1]
-                    if (task + 0 >= range[1] + 0 && task + 0 <= range[2] + 0 && (task - range[1]) % step == 0) {
-                        job = part[1] "_" task; state = "PENDING"; elapsed = ""; rss = ""
-                    }
+                    if (task + 0 >= range[1] + 0 && task + 0 <= range[2] + 0 && (task - range[1]) % step == 0)
+                        note(part[1] "_" task, "PENDING", "", $5)
                 }
             }
-            END { if (job != "") printf "%s\t%s\t%s\t%s", state, job, elapsed, rss }' <<<"$records")
-        if [[ -s "$RESULTS_DIR/$name/copy_complete.txt" ]]; then
-            state=completed
-        elif [[ -z "$line" ]]; then
-            state="waiting or not submitted"
-        else
-            case "${line%%$'\t'*}" in
-                RUNNING|COMPLETING) state=running ;;
-                PENDING|REQUEUED) state=waiting ;;
+            END {
+                word = state[newest]; job = newest
+                if (word == "") label = "waiting or not submitted"
+                else if (word == "RUNNING" || word == "COMPLETING") label = "running"
+                else if (word == "PENDING" || word == "REQUEUED") label = "waiting"
                 # A node can see a folder that another node made some seconds late.
-                COMPLETED) state="ended, result folder not seen" ;;
-                *) state="failed: ${line%%$'\t'*}" ;;
-            esac
-        fi
-        printf '%s\t%s\t%s\t%s\n' "$task" "$name" "$state" "$(cut -f2- <<<"${line:-$'\t\t\t'}")"
+                else if (word == "COMPLETED") label = "ended, result folder not seen"
+                else label = "failed: " word
+                if (finished && label ~ /^failed/) label = label ", older results exist"
+                else if (finished) { label = "completed"; if (made_by != "") job = made_by }
+                printf "%s\t%s\t%s\t%s\n", label, job, elapsed[job], rss[job]
+            }' <<<"$records"
     done < <(task_table)
     exit 0
 fi
@@ -186,10 +198,18 @@ IFS=$'\t' read -r _task NAME MEMBERS < <(task_table | awk -F'\t' -v task="$SLURM
 echo "task=$SLURM_ARRAY_TASK_ID name=$NAME samples=$MEMBERS job=$SLURM_JOB_ID array=${SLURM_ARRAY_JOB_ID:-none}_${SLURM_ARRAY_TASK_ID}"
 echo "node=$(hostname) cpus=${SLURM_CPUS_PER_TASK:-?} threads=$THREADS mem_mb=${SLURM_MEM_PER_NODE:-?} start=$(date -Is)"
 
-if [[ -s "$RESULTS_DIR/$NAME/copy_complete.txt" ]]; then
-    echo "The result folder $RESULTS_DIR/$NAME exists already. Nothing to do."
-    exit 0
-fi
+# The lines of the sheet that belong to this task. The last line of a sheet can lack its
+# line end: "read" then fails, but it has filled the variable.
+c_name=$(column_of sample_name)
+rows=() found=""
+while IFS= read -r row || [[ -n "$row" ]]; do
+    row=${row%$'\r'}
+    IFS=, read -r -a field <<<"$row"
+    [[ -n "${field[$c_name]:-}" && ",$MEMBERS," == *",${field[$c_name]},"* ]] || continue
+    rows+=("$row")
+    found+=${found:+,}${field[$c_name]}
+done < <(tail -n +2 "$SAMPLES_CSV")
+[[ "$found" == "$MEMBERS" ]] || fail "the task list gives $NAME the samples $MEMBERS, but the lines read from $SAMPLES_CSV are for: ${found:-no sample}. Check these lines of the sheet, and do not change the sheet while tasks run"
 
 WORKFLOW_DIR=$(realpath "$(absolute "$WORKFLOW_DIR")")
 CONFIGFILE=$(absolute "$CONFIGFILE")
@@ -230,6 +250,13 @@ save_step_logs() {
         mkdir -p "$target/${folder#"$JOBDIR"/}"
         cp -r "$folder/." "$target/${folder#"$JOBDIR"/}/"
     done
+    for folder in "$JOBDIR"/processing/*/cram; do
+        [[ -s "$folder/cram_check.failed.tsv" ]] || continue
+        mkdir -p "$target/${folder#"$JOBDIR"/}"
+        cp "$folder/cram_check.failed.tsv" "$target/${folder#"$JOBDIR"/}/"
+        echo "The details of the failed CRAM check are in $target/${folder#"$JOBDIR"/}/cram_check.failed.tsv"
+        echo "A new job starts again from the FASTQ files, so there is no folder to remove before you submit it."
+    done
     [[ -d "$target" ]] && echo "The logs of the workflow steps are in $target"
 }
 finish() {
@@ -254,6 +281,7 @@ finish() {
     if [[ -d "$INCOMING" ]]; then
         rm -rf -- "$INCOMING"
     fi
+    rm -f -- "$INCOMING.gtf"
     exit "$code"
 }
 trap finish EXIT
@@ -272,30 +300,134 @@ cp -r "$WORKFLOW_DIR/Snakefile" "$WORKFLOW_DIR/rules" "$JOBDIR/"
 cp "$CONFIGFILE" "$JOBDIR/config.yaml"
 cd "$JOBDIR"
 
+# Runs Snakemake inside the image, in the job folder:
+#   start_workflow <results folder> <processing folder> <sample sheet> [option of snakemake ...]
+# The function starts it in the background and sets WORKFLOW_PID. It gives the container
+# the job folder, and the folders in bind_folders read-only. A folder is bound after the
+# folders that contain it. Snakemake runs without --use-conda, so every rule uses the tools
+# of the image. The task has one sample, so every step may use all threads of the task.
+start_workflow() {
+    local results=$1 processing=$2 sheet=$3 folder bind_options=()
+    shift 3
+    while IFS= read -r folder; do
+        if [[ "$folder" == "$JOBDIR" ]]; then
+            bind_options+=(--bind "$folder")
+        else
+            bind_options+=(--bind "$folder:$folder:ro")
+        fi
+    done < <(printf '%s\n' "$JOBDIR" "${bind_folders[@]}" | LC_ALL=C sort -u)
+    "$CONTAINER_TOOL" exec --cleanenv \
+        --home "$JOBDIR/home" \
+        "${bind_options[@]}" \
+        --pwd "$JOBDIR" \
+        --env "TMPDIR=$JOBDIR/tmp" \
+        --env "XDG_CACHE_HOME=$JOBDIR/home/.cache" \
+        --env "MPLCONFIGDIR=$JOBDIR/home/.matplotlib" \
+        --env "PYTHONDONTWRITEBYTECODE=1" \
+        --env "LC_ALL=C.UTF-8" \
+        "$IMAGE" \
+        snakemake "$@" \
+        --cores "$THREADS" \
+        --configfile config.yaml \
+        --config "samples_csv=$sheet" "selected_samples=$MEMBERS" \
+            "processing_dir=$processing" "results_dir=$results" "benchmark_dir=benchmarks" \
+            "reference_fasta=$REFERENCE_FASTA" "gtf_file=$GTF_FILE" \
+            "cores_align=$THREADS" "cores_nanopore_align=$THREADS" "cores_index=$THREADS" \
+            "cores_fastp=$THREADS" "cores_coverage=$THREADS" "cores_flagstat=$THREADS" \
+            "cores_featurecounts=$THREADS" "cleanup_processing=False" \
+        >&"$WORKFLOW_OUT" 2>&"$WORKFLOW_ERR" &
+    WORKFLOW_PID=$!
+}
+# Waits for the workflow and sets workflow_exit. A shell handles a signal only between two
+# commands, and "wait" ends as soon as a signal arrives.
+wait_for_workflow() {
+    workflow_exit=0
+    wait "$WORKFLOW_PID" || workflow_exit=$?
+    WORKFLOW_PID=""
+}
+WORKFLOW_OUT=1 WORKFLOW_ERR=2
+bind_folders=("$(dirname "$REFERENCE_FASTA")" "$(dirname "$GTF_FILE")")
+
+# The result folder exists already. A dry run of the workflow tells whether the results
+# are finished for this sheet and this configuration file. The workflow sees them through a
+# link in the job folder, and their folder is bound read-only.
+if [[ -e "$RESULTS_DIR/$NAME" ]]; then
+    echo "The result folder $RESULTS_DIR/$NAME exists already. Checking whether it is finished for these settings."
+    mkdir -p check/results
+    ln -s "$RESULTS_DIR/$NAME" "check/results/$NAME"
+    { echo "$header"; printf '%s\n' "${rows[@]}"; } > check/samples.csv
+    exec 3> check/output.txt 4> check/errors.txt
+    WORKFLOW_OUT=3 WORKFLOW_ERR=4
+    bind_folders+=("$RESULTS_DIR/$NAME")
+    start_workflow check/results check/processing check/samples.csv --dry-run
+    wait_for_workflow
+    exec 3>&- 4>&-
+    # Prints a file with the real path of the results in place of the link.
+    with_real_path() { local text; text=$(<"$1"); text=${text//"$JOBDIR/check/results"/check/results}; echo "${text//check\/results/$RESULTS_DIR}"; }
+    remedy="The task changed nothing. This script never replaces a result folder. To make the results again, move $RESULTS_DIR/$NAME aside, for example to $RESULTS_DIR/$NAME.previous, or set a new RESULTS_DIR. Then submit the task again"
+    if ! grep -q '^Effective samples to process: ' check/output.txt; then
+        with_real_path check/output.txt
+        with_real_path check/errors.txt
+        fail "the workflow did not accept the existing results or the settings. The messages above say why. $remedy"
+    fi
+    if ! grep -qx 'Effective samples to process: 0' check/output.txt; then
+        fail "the results in $RESULTS_DIR/$NAME are not finished for these settings: a file is missing that the configuration file asks for. $remedy"
+    fi
+    if (( workflow_exit != 0 )); then
+        with_real_path check/output.txt
+        with_real_path check/errors.txt
+        fail "the check of the existing results ended with exit code $workflow_exit. The messages above say why. $remedy"
+    fi
+    if grep -q '^Note: The finished results of ' check/output.txt; then
+        with_real_path check/output.txt | grep '^Note: The finished results of '
+        fail "the results in $RESULTS_DIR/$NAME are not those of the sample sheet. $remedy"
+    fi
+    echo "The results are finished for these settings. Nothing to do."
+    STATE=COMPLETED
+    exit 0
+fi
+
 # The workflow copies FASTA and annotation into processing/reference when they are not
-# there, and builds the bowtie2 index when it is missing. An index that lies next to the
-# FASTA is copied here after the FASTA, so that it is newer and Snakemake keeps it.
-INDEX_PREFIX=${REFERENCE_FASTA%.fa}
-if compgen -G "$INDEX_PREFIX.*.bt2" >/dev/null; then
+# there, and builds the bowtie2 index when it is missing. An index next to the FASTA is
+# used only when REFERENCE.md5 proves that it belongs to this FASTA. File times prove
+# nothing here. The check reads the copies in the job folder, which are the files that the
+# workflow uses. The index is copied after the FASTA, so it is newer and Snakemake keeps it.
+INDEX_NAME=$(basename "${REFERENCE_FASTA%.fa}")
+INDEX_FILES=("$INDEX_NAME".{1,2,3,4,rev.1,rev.2}.bt2)
+# Copies the index and checks it. Sets index_problem when the index cannot be used.
+stage_index() {
+    local source=$(dirname "$REFERENCE_FASTA") file listed
+    for file in "${INDEX_FILES[@]}"; do
+        [[ -s "$source/$file" ]] || { index_problem="$source has no file $file"; return; }
+    done
+    [[ -s "$source/REFERENCE.md5" ]] || { index_problem="$source has no file REFERENCE.md5"; return; }
     cp -p "$REFERENCE_FASTA" "$GTF_FILE" processing/reference/
-    cp "$INDEX_PREFIX".*.bt2 processing/reference/
-    echo "bowtie2 index: copied from $(dirname "$REFERENCE_FASTA")"
+    for file in "${INDEX_FILES[@]}"; do cp "$source/$file" processing/reference/; done
+    for file in "$INDEX_NAME.fa" "${INDEX_FILES[@]}"; do
+        # A line of md5sum holds the md5, a space, a space or a star, and the name.
+        listed=$(awk -v name="$file" '{ found = substr($0, length($1) + 3); sub(/^\.\//, "", found) } found == name { print $1 }' "$source/REFERENCE.md5")
+        [[ -n "$listed" ]] || { index_problem="$source/REFERENCE.md5 does not list $file"; return; }
+        [[ "$listed" == "$(md5sum < "processing/reference/$file" | cut -d ' ' -f 1)" ]] || { index_problem="$file does not have the md5 that $source/REFERENCE.md5 lists"; return; }
+    done
+}
+index_problem=""
+stage_index
+if [[ -z "$index_problem" ]]; then
+    echo "bowtie2 index: copied from $(dirname "$REFERENCE_FASTA"), md5 checked"
 else
-    echo "bowtie2 index: none next to the FASTA, the workflow builds it in this task"
+    for file in "${INDEX_FILES[@]}"; do rm -f -- "processing/reference/$file"; done
+    echo "bowtie2 index: the workflow builds it in this task, because $index_problem"
 fi
 
 # The sample sheet of this task: the lines of its samples, with every local path made
 # absolute and, with DOWNLOAD=1, every link replaced by the downloaded file.
-bind_folders=("$(dirname "$REFERENCE_FASTA")" "$(dirname "$GTF_FILE")")
 FASTQ_KB=0
-c_name=$(column_of sample_name) c_source=$(column_of source_type)
+c_source=$(column_of source_type)
 c_path1=$(column_of file_path_1) c_path2=$(column_of file_path_2)
 c_md5_1=$(column_of checksum_1) c_md5_2=$(column_of checksum_2)
 echo "$header" > samples.csv
-while IFS= read -r row; do
-    row=${row%$'\r'}
+for row in "${rows[@]}"; do
     IFS=, read -r -a field <<<"$row"
-    [[ ",$MEMBERS," == *",${field[$c_name]:-},"* && -n "${field[$c_name]:-}" ]] || continue
     sample=${field[$c_name]}
     downloaded=0
     for which in 1 2; do
@@ -333,8 +465,7 @@ while IFS= read -r row; do
     line=""
     for i in "${!columns[@]}"; do line+="${field[$i]:-},"; done
     echo "${line%,}" >> samples.csv
-done < <(tail -n +2 "$SAMPLES_CSV")
-(( $(wc -l < samples.csv) > 1 )) || fail "no line of $SAMPLES_CSV belongs to $NAME"
+done
 
 # The job folder holds the workflow's copy of the FASTQ files, the trimmed FASTQ files,
 # three BAM files and the sort buffers. Seven times the FASTQ size plus a margin covered
@@ -344,45 +475,8 @@ avail_kb=$(df -Pk "$WORK_ROOT" | awk 'NR==2 {print $4}')
 echo "fastq_gb=$(( FASTQ_KB / 1024 / 1024 )) needed_gb=$(( NEED_KB / 1024 / 1024 )) free_gb=$(( avail_kb / 1024 / 1024 ))"
 (( avail_kb > NEED_KB )) || fail "not enough free space in $WORK_ROOT on $(hostname)"
 
-# The container sees the job folder, and the folders of the reference and of the local
-# FASTQ files read-only. A folder is bound after the folders that contain it.
-bind_options=()
-while IFS= read -r folder; do
-    if [[ "$folder" == "$JOBDIR" ]]; then
-        bind_options+=(--bind "$folder")
-    else
-        bind_options+=(--bind "$folder:$folder:ro")
-    fi
-done < <(printf '%s\n' "$JOBDIR" "${bind_folders[@]}" | LC_ALL=C sort -u)
-
-# Snakemake runs inside the image without --use-conda, so every rule uses the tools of the
-# image. The task has one sample, so every step may use all threads of the task.
-"$CONTAINER_TOOL" exec --cleanenv \
-    --home "$JOBDIR/home" \
-    "${bind_options[@]}" \
-    --pwd "$JOBDIR" \
-    --env "TMPDIR=$JOBDIR/tmp" \
-    --env "XDG_CACHE_HOME=$JOBDIR/home/.cache" \
-    --env "MPLCONFIGDIR=$JOBDIR/home/.matplotlib" \
-    --env "PYTHONDONTWRITEBYTECODE=1" \
-    --env "LC_ALL=C.UTF-8" \
-    "$IMAGE" \
-    snakemake \
-    --cores "$THREADS" \
-    --configfile config.yaml \
-    --config "samples_csv=samples.csv" "selected_samples=$MEMBERS" \
-        "processing_dir=processing" "results_dir=results" "benchmark_dir=benchmarks" \
-        "reference_fasta=$REFERENCE_FASTA" "gtf_file=$GTF_FILE" \
-        "cores_align=$THREADS" "cores_nanopore_align=$THREADS" "cores_index=$THREADS" \
-        "cores_fastp=$THREADS" "cores_coverage=$THREADS" "cores_flagstat=$THREADS" \
-        "cores_featurecounts=$THREADS" "cleanup_processing=False" \
-    --latency-wait 60 &
-WORKFLOW_PID=$!
-# The workflow runs in the background and the script waits for it. A shell handles a
-# signal only between two commands, and "wait" ends as soon as a signal arrives.
-workflow_exit=0
-wait "$WORKFLOW_PID" || workflow_exit=$?
-WORKFLOW_PID=""
+start_workflow results processing samples.csv --latency-wait 60
+wait_for_workflow
 (( workflow_exit == 0 )) || fail "the workflow ended with exit code $workflow_exit"
 
 # Checks on the result folder before anything leaves the job folder.
@@ -401,13 +495,33 @@ done
 (( tables == 2 )) || fail "expected 2 count tables in $OUT, found $tables"
 echo "count tables: $tables, feature rows: $rows"
 
-# Publish under a temporary name first, so that RESULTS_DIR/<name> is always complete.
+# The workflow puts the annotation that it counted with into the root of its results. The
+# tasks share one copy in RESULTS_DIR. When the copy there has other lines than the
+# annotation of this task, this task keeps its own in its result folder. Comments may
+# differ: gffread writes its command there.
+for annotation in "$JOBDIR"/results/*.gtf; do
+    [[ -f "$annotation" ]] || continue
+    shared=$RESULTS_DIR/$(basename "$annotation")
+    if [[ ! -e "$shared" ]]; then
+        cp "$annotation" "$INCOMING.gtf"
+        cmp -s "$annotation" "$INCOMING.gtf" || fail "the copy of $annotation in $RESULTS_DIR differs from the job folder"
+        # -n: another task may have made the file just now.
+        mv -n "$INCOMING.gtf" "$shared" || true
+    fi
+    if ! cmp -s <(grep -v '^#' "$annotation") <(grep -v '^#' "$shared"); then
+        cp "$annotation" "$OUT/"
+        echo "The annotation $shared differs from the one of this task. The one of this task is in the result folder."
+    fi
+done
+
+# --status reads which task made the results.
+echo "$RUN_ID" > "$OUT/slurm_job.txt"
+
+# Publish under a temporary name first, so that RESULTS_DIR/<name> is always complete. The
+# comparison reads every byte of both folders.
 mkdir "$INCOMING"
 cp -a "$OUT/." "$INCOMING/"
-listing() { (cd "$1" && find . -type f -printf '%P\t%s\n' | LC_ALL=C sort); }
-if ! diff <(listing "$OUT") <(listing "$INCOMING") >/dev/null; then
-    fail "the copy to $INCOMING differs from the job folder"
-fi
+diff -rq "$OUT" "$INCOMING" || fail "the copy to $INCOMING differs from the job folder"
 [[ ! -e "$RESULTS_DIR/$NAME" ]] || fail "$RESULTS_DIR/$NAME appeared while this task ran"
 # -T: rename to exactly this name. It fails when another task made the folder just now,
 # where a plain mv would move the result into that folder.

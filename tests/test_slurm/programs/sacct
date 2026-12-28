@@ -1,0 +1,3 @@
+#!/bin/bash
+# Takes the place of sacct in test_slurm_scripts.py. It prints the file SACCT_ROWS.
+cat "$SACCT_ROWS"

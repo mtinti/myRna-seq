@@ -253,6 +253,17 @@ The script passes its arguments on to Snakemake and ends with exit code 1 when a
 `tests/test_bowtie2_options/README.md` for the design of the reads and the tests that need no
 pipeline tools.
 
+### Slurm test
+
+A test checks the two job scripts for Slurm clusters. Small programs take the place of Slurm and
+Apptainer, so it needs no cluster and no pipeline tools, only Snakemake:
+
+```bash
+python tests/test_slurm/test_slurm_scripts.py
+```
+
+It needs bash 4 or newer and the GNU versions of `cp`, `mv` and `date`, as Linux has them.
+
 ### CRAM test
 
 A third test dataset checks the `write_cram` setting. It has reads with one place in the

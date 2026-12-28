@@ -91,6 +91,13 @@ save_step_logs() {
         mkdir -p "$target/${folder#"$JOBDIR"/}"
         cp -r "$folder/." "$target/${folder#"$JOBDIR"/}/"
     done
+    for folder in "$JOBDIR"/processing/*/cram; do
+        [[ -s "$folder/cram_check.failed.tsv" ]] || continue
+        mkdir -p "$target/${folder#"$JOBDIR"/}"
+        cp "$folder/cram_check.failed.tsv" "$target/${folder#"$JOBDIR"/}/"
+        echo "The details of the failed CRAM check are in $target/${folder#"$JOBDIR"/}/cram_check.failed.tsv"
+        echo "A new job starts again from the FASTQ files, so there is no folder to remove before you submit it."
+    done
     [[ -d "$target" ]] && echo "The logs of the workflow steps are in $target"
 }
 finish() {

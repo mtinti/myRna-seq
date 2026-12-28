@@ -40,10 +40,10 @@ were not.
 | Good for | A few samples with FASTQ files on the cluster | Many samples, large samples, samples to download |
 | Cores | One node. Snakemake shares the cores of the job between the samples | Each task has its own cores, on any free node |
 | Resources | One request for the whole run | A request per task, so large samples can get more |
-| Index | Built once in the job | Built once before the array, or in every task |
+| Index | Built once in the job | Built once before the array and listed in `REFERENCE.md5`, or built in every task |
 | A sample fails | The other samples finish. The job ends as failed | Only that task fails |
 | Time limit or cancel | Finished samples are kept. Unfinished samples start again from their FASTQ files | Only the tasks that were running are lost |
-| Run it again | Submit the same command. The workflow skips finished samples | Submit the failed task numbers, or the whole array. A finished task ends at once |
+| Run it again | Submit the same command. The workflow skips finished samples | Submit the failed task numbers, or the whole array. A finished task ends after a short check |
 | Downloads | By the workflow rules, which need FTP access on the compute node | Over HTTPS before the workflow, with md5 check, retries and the download gate |
 
 Both scripts keep the intermediate files (FASTQ copies, BAM files) in the job folder and
@@ -163,24 +163,29 @@ index in the job.
 
 In an array every task would build the index again. For a genome of a few megabases that
 takes seconds. For a larger genome, build it once next to the FASTA, with the FASTA name
-without `.fa` as the prefix:
+without `.fa` as the prefix. The same job writes the index of samtools and the list
+`REFERENCE.md5`:
 
 ```bash
 REF=/path/to/reference
 sbatch --job-name=myrnaseq_index --cpus-per-task=8 --mem=16G --time=04:00:00 \
   --output=logs/slurm/%x_%j.out \
-  --wrap "apptainer exec --cleanenv --bind $REF $IMAGE bowtie2-build --threads 8 $REF/genome.fa $REF/genome"
+  --wrap "cd $REF && rm -f REFERENCE.md5 genome.fa.fai && \
+    apptainer exec --cleanenv --bind $REF --pwd $REF $IMAGE bowtie2-build --threads 8 genome.fa genome && \
+    apptainer exec --cleanenv --bind $REF --pwd $REF $IMAGE samtools faidx genome.fa && \
+    md5sum genome.fa annotation.gtf genome.*.bt2 > REFERENCE.md5"
 ```
 
-When the job has ended, record the files, so that you can show later that nothing changed:
-
-```bash
-(cd $REF && md5sum genome.fa annotation.gtf genome.*.bt2 > REFERENCE.md5)
-```
-
-A task of the array copies an index that lies next to the FASTA into its job folder, and
-the workflow then skips the build. The task log says which case holds, in the line that
-starts with `bowtie2 index:`.
+- A task of the array uses the index next to the FASTA only when `REFERENCE.md5` lists the
+  FASTA and the six index files, and the md5 of each file is the one in the list. Otherwise
+  the workflow builds the index in the task. The line of the task log that starts with
+  `bowtie2 index:` says which case holds, and why.
+- **After you replace the FASTA, run this job again.** Do not write a new `REFERENCE.md5`
+  without a new index: the list would then say that the old index belongs to the new FASTA.
+- With `write_cram: True` samtools needs the file `genome.fa.fai` next to the FASTA. A task of
+  the array sees the reference folder read-only and cannot write it, so make it before the
+  array, with the job above. Without the file every task stops at its start and names the
+  command.
 
 ## 4) Test the installation
 
@@ -236,14 +241,17 @@ gene3   2
    names, and the container knows only the name it was given.
 3. Set `--cpus-per-task`, `--mem` and `--time` for the whole run (section 8), in the script or
    on the command line.
-4. Process one sample first:
+4. Process one sample first. Name all samples of a group together when they share a `run_tag`,
+   separated by commas. The workflow merges them, and it refuses a part of a group:
 
    ```bash
    CONFIGFILE=config_myrun.yaml SELECTED_SAMPLES=<sample name> BIND=/path/to/fastq,/path/to/reference \
      sbatch submit_snakemake_slurm.sh
    ```
 
-5. Then all samples. The workflow skips the sample that is finished:
+5. Then all samples, with the same configuration file. The workflow skips the sample that is
+   finished. When you change `bowtie2_options` or `min_mapping_quality` after the first
+   sample, the workflow stops. Set a new `results_dir` then:
 
    ```bash
    CONFIGFILE=config_myrun.yaml BIND=/path/to/fastq,/path/to/reference sbatch submit_snakemake_slurm.sh
@@ -295,6 +303,17 @@ configuration file: `samples_csv`, `selected_samples`, `processing_dir`, `result
 section 8. Every other setting comes from the configuration file. A local FASTQ path may be
 relative to the folder you submit from. The script binds the folders of the FASTQ files and
 of the reference into the container, so the array needs no `BIND`.
+
+**Another setting for finished samples.** When you turn on `write_cram` or `strand_check`, or
+change `bowtie2_options` or `min_mapping_quality`, a task whose result folder exists stops
+and says what does not fit. The array never adds to a result folder and never replaces one.
+Set a new `RESULTS_DIR`, or move the old result folders aside, and submit again. Each sample
+then starts from its FASTQ files.
+
+**The annotation.** The tasks put the annotation that they counted with into `RESULTS_DIR`. For
+a GFF file that is the GTF file that the workflow made from it. When `RESULTS_DIR` already
+holds an annotation of the same name with other lines, the task puts its own into its result
+folder and says so in its log.
 
 Optional settings, among others: `WORK_ROOT` (section 9), `THREADS` (section 8),
 `EXPECTED_FEATURES` (the number of rows that each count table must have), `KEEP_FAILED=1`
@@ -384,8 +403,13 @@ task    name        state            job        elapsed     max_rss
 - `completed` means that `RESULTS_DIR/<name>/copy_complete.txt` exists. The workflow writes
   this file when it has copied the results of a sample. The array script then checks that
   both count tables exist and have feature rows, copies the folder to `RESULTS_DIR` under a
-  temporary name, compares the file sizes, and renames it. So a result folder in
-  `RESULTS_DIR` is complete.
+  temporary name, compares the content of every file, and renames it. So a result folder in
+  `RESULTS_DIR` is complete for the settings that it was made with. The columns `job`,
+  `elapsed` and `max_rss` belong to the task that made the results, when you give the id of
+  its array.
+- `failed: <word>, older results exist` means that a result folder exists and that the newest
+  task for it failed. Most often the results do not fit the sheet or the configuration file.
+  The log of the task says why.
 - `failed: <word>` gives the state that Slurm reports: `FAILED`, `TIMEOUT`, `CANCELLED`,
   `OUT_OF_MEMORY`, `NODE_FAIL`.
 - `ended, result folder not seen` means that Slurm reports the task as completed and the
@@ -427,7 +451,16 @@ failed run, because the job folder is removed.
 | `not found inside the container` (one job) | The container does not see an input | Add the folder to `BIND`, spelled as in the sheet |
 | `LockException` (one job) | An earlier job was killed and left its lock in the workflow folder | Check that no other job runs in this folder, then submit once with `UNLOCK=1` |
 | No log at all (not seen in the test) | The folder of `--output` does not exist, and your Slurm does not create it | `mkdir -p logs/slurm` |
+| `the results in <folder> are not finished for these settings`, or another message about existing results | The result folder does not fit the sample sheet or the configuration file | Move the folder aside or set a new `RESULTS_DIR`, then run the task again |
+| `did not pass its checks` (CRAM file) | The CRAM file does not hold what the BAM file holds | See below |
 | `oom_kill event` in the last line, state `OUT_OF_MEMORY` | The task used more than `--mem` | Run it again with more memory |
+
+**A failed CRAM check.** The message of the workflow asks you to remove the folder
+`processing/<name>/cram` and to start again. That does not apply here, because the job
+folder is removed. Submit the task or the job again: it starts from the FASTQ files. The
+details of the failed check are in the step logs, in
+`processing/<name>/cram/cram_check.failed.tsv`. When the same check fails again, a third try
+does not help. The section "CRAM Files" of the README explains each check.
 
 After `scancel` a job has only a short time to clean up: `KillWait` of the cluster, 10
 seconds on the test cluster (`scontrol show config | grep KillWait`). When that is too
@@ -443,9 +476,12 @@ sbatch --array=3,17 submit_snakemake_slurm_array.sh
 bash submit_snakemake_slurm_array.sh --status <first array job id> <new array job id>
 ```
 
-Give `--status` the job ids in the order of submission. A later array replaces an earlier one
-for the same task. You may also submit the whole array again: a task whose result folder
-exists ends at once with `Nothing to do`. Do not submit a task that still waits or runs. The
+Give `--status` the ids of all arrays, in any order. It shows the newest job of a task. You may
+also submit the whole array again. A task whose result folder exists asks the workflow, with
+a dry run, whether the results are finished for the sheet and the configuration file. That
+needs the image, the configuration file, the reference and the work root, but no FASTQ files.
+When nothing is missing, the task ends with `Nothing to do`. Otherwise it fails and says why.
+In both cases it leaves the result folder as it is. Do not submit a task that still waits or runs. The
 second copy does the same work and then fails with `appeared while this task ran`.
 
 For one job, submit the same command again. The workflow skips the finished samples. After
@@ -618,6 +654,17 @@ yours.
   `failed: CANCELLED`. Keep a note of what you cancelled on purpose.
 
 ## 12) How these instructions were tested
+
+Most commands were run on a cluster with an earlier version of the job scripts. The newer parts
+were then run on the same cluster with the test reads: the index job of section 3d, an index
+that does not belong to the FASTA, a group on the last lines of a sheet without a final line
+end, the whole array submitted again, finished results with another `bowtie2_options` and
+`min_mapping_quality`, `write_cram` with and without the `.fai` file, the published
+annotation, a cancelled task, and `--status` for tasks that were submitted twice.
+
+Two newer parts were tested with a stand-in for Apptainer only: the kept report of a failed CRAM
+check, and a copy that differs from the job folder. `tests/test_slurm/test_slurm_scripts.py`
+holds checks of all these parts.
 
 The commands were run on one cluster with Slurm 25.11 and Apptainer 1.5, with the test reads
 of the repository, with both job scripts and with two images pulled from the address of
