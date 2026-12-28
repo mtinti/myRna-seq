@@ -111,5 +111,65 @@ def test_one_member_of_a_finished_group_does_not_replace_the_result_of_the_group
         assert copy.snapshot("results") == before, "The refused run changed the results folder."
 
 
+def finish_group(copy, group, held):
+    """Write the results of a finished group with a sample marker that names its samples"""
+    copy.finish(group, sample_marker=False)
+    copy.put(f"results/{group}/copy_complete.txt", f"Results copied successfully for {group}\nRun tag group containing samples: {' '.join(held)}\n")
+    copy.put(f"results/{group}/{group}.picard.bam", "the only alignment\n")
+
+
+def test_a_sheet_that_lists_fewer_samples_does_not_replace_the_results_of_a_group():
+    third = "STRAND_SINGLE_SENSE"
+    # (samples in the sheet, samples that the message names)
+    for listed, missing in (([PAIRED], PAIRED_2), ([PAIRED_2], PAIRED)):
+        for group in ("GROUP", listed[0]):
+            with WorkflowCopy() as copy:
+                finish_group(copy, group, [PAIRED, PAIRED_2])
+                sheet = copy.write_sheet({**{sample: group for sample in listed}, third: ""})
+                before = copy.snapshot("results")
+                for options in ((), ("--dry-run",), (f"results/{group}/copy_complete.txt",)):
+                    run = copy.snakemake(*options, sheet=sheet, strand_check=True)
+                    for sentence in (f"ERROR: Cannot replace the results of these run tags, because they hold samples that the sample sheet does not list: {group}.",
+                                     f"  results/{group} holds the samples {PAIRED}, {PAIRED_2}. The sample sheet does not list {missing} for {group}.",
+                                     "  - Add the missing samples to the sample sheet.", "  - Use a new results_dir.", f"  - Move these folders aside: results/{group}."):
+                        assert run.code == 1 and sentence in run.errors, f"The run does not say '{sentence}'. {run.tail()}"
+                    assert copy.snapshot("results") == before and not copy.exists("processing"), f"The stopped run wrote files. {run.tail()}"
+                check_runs(copy.dry_run(sheet=sheet, strand_check=True, results="new_results"), 2)
+                whole = copy.write_sheet({PAIRED: group, PAIRED_2: group}, "whole.csv")
+                check_runs(copy.dry_run(sheet=whole, strand_check=True), 1)
+                copy.move_aside(f"results/{group}")
+                check_runs(copy.dry_run(sheet=sheet, strand_check=True), 2)
+
+
+def test_a_target_name_does_not_replace_a_finished_group_with_fewer_samples():
+    with WorkflowCopy() as copy:
+        finish_group(copy, "GROUP", [PAIRED, PAIRED_2])
+        copy.keep_processing("GROUP", [PAIRED])
+        before = copy.snapshot("results")
+        run = copy.snakemake("results/GROUP/copy_complete.txt", sheet=copy.write_sheet({PAIRED: "GROUP"}))
+        assert run.code == 1 and f"The sample sheet does not list {PAIRED_2} for GROUP." in run.errors, run.tail()
+        assert "Begin the target name with the new results_dir." in run.errors, run.tail()
+        assert copy.snapshot("results") == before, f"The stopped run changed the results. {run.tail()}"
+
+
+def test_the_same_samples_in_another_order_or_more_samples_can_replace_the_results_of_a_group():
+    for held in ([PAIRED_2, PAIRED], [PAIRED]):
+        with WorkflowCopy() as copy:
+            finish_group(copy, "GROUP", held)
+            check_runs(copy.dry_run(sheet=copy.write_sheet({PAIRED: "GROUP", PAIRED_2: "GROUP"}), strand_check=True), 1)
+
+
+def test_the_sample_marker_names_the_samples_of_every_group_and_not_a_sample_without_a_group():
+    line = f"Run tag group containing samples: {PAIRED} {PAIRED_2}\n"
+    for group, members in (("GROUP", [PAIRED, PAIRED_2]), (PAIRED, [PAIRED, PAIRED_2]), (PAIRED, [PAIRED])):
+        with WorkflowCopy() as copy:
+            copy.keep_processing(group, members)
+            tag = group if len(members) > 1 else ""
+            run = copy.snakemake(sheet=copy.write_sheet({member: tag for member in members}))
+            assert run.code == 0, run.tail()
+            marker = copy.read(f"results/{group}/copy_complete.txt")
+            assert (line in marker) == (len(members) > 1) and ("Run tag group" in marker) == (len(members) > 1), marker
+
+
 if __name__ == "__main__":
     run_tests(globals(), "partial selection")

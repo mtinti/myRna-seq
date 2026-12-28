@@ -1,0 +1,14 @@
+== workflow probe cram_replaced_after_the_checks on CRAM_NANOPORE
+exit code of snakemake: 1
+lines of the output of snakemake that hold ERROR or the failed checks:
+ERROR: Cannot copy the CRAM file of CRAM_NANOPORE. ../workflow/cram_replaced_after_the_checks/processing/CRAM_NANOPORE/cram/CRAM_NANOPORE.cram.crai does not have the md5 sum of the checked file. Move the folder ../workflow/cram_replaced_after_the_checks/processing/CRAM_NANOPORE/cram aside and run the workflow again. No new result was copied. The results of an earlier run stay in ../workflow/cram_replaced_after_the_checks/results/CRAM_NANOPORE, except for copy_complete.txt and cram_check.tsv. Snakemake removed them before the copy started. The next run with the same settings writes them again.
+BAM files of CRAM_NANOPORE before the run:
+../workflow/cram_replaced_after_the_checks/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam
+../workflow/cram_replaced_after_the_checks/processing/CRAM_NANOPORE/CRAM_NANOPORE.bam
+BAM files of CRAM_NANOPORE after the run:
+../workflow/cram_replaced_after_the_checks/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam
+../workflow/cram_replaced_after_the_checks/processing/CRAM_NANOPORE/CRAM_NANOPORE.bam
+results of CRAM_NANOPORE after the run:
+logs
+qc
+verdict: as expected

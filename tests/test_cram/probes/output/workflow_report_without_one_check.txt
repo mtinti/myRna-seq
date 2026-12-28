@@ -1,0 +1,16 @@
+== workflow probe report_without_one_check on CRAM_PAIRED
+exit code of snakemake: 1
+lines of the output of snakemake that hold ERROR or the failed checks:
+ERROR: Cannot copy the CRAM file of CRAM_PAIRED. ../workflow/report_without_one_check/processing/CRAM_PAIRED/cram/cram_check.tsv does not say pass once for each of the six checks (alignments). Move the folder ../workflow/report_without_one_check/processing/CRAM_PAIRED/cram aside and run the workflow again. No new result was copied. The results of an earlier run stay in ../workflow/report_without_one_check/results/CRAM_PAIRED, except for copy_complete.txt and cram_check.tsv. Snakemake removed them before the copy started. The next run with the same settings writes them again.
+BAM files of CRAM_PAIRED before the run:
+../workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+../workflow/report_without_one_check/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+../workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+BAM files of CRAM_PAIRED after the run:
+../workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+../workflow/report_without_one_check/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+../workflow/report_without_one_check/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+results of CRAM_PAIRED after the run:
+logs
+qc
+verdict: as expected

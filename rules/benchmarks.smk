@@ -14,7 +14,9 @@ rule merge_benchmarks:
         coverage_complete = lambda wildcards: get_coverage_flag(wildcards.run_tag),
         featurecounts_complete = lambda wildcards: get_featurecounts_flag(wildcards.run_tag),
         # With strand_check on, wait for the strand check so that its benchmarks are merged too
-        strand_check_complete = lambda wildcards: get_strand_check_summary(wildcards.run_tag)
+        strand_check_complete = lambda wildcards: get_strand_check_summary(wildcards.run_tag),
+        # With write_cram on, wait for the CRAM and its checks so that their benchmarks are merged too
+        cram_check_complete = lambda wildcards: get_cram_check_report(wildcards.run_tag)
     output:
         merged = get_processing_path("{run_tag}/benchmarks/merged_benchmarks.txt")
     log:

@@ -4,11 +4,15 @@ Utility functions for sample handling in the RNA-seq pipeline.
 import gzip
 import os
 import pandas as pd
+import shlex
 import shutil
 import stat
 
 from count_strandedness import (
     MISSING, UNCLEAR, describe_count_table, find_count_table_problems, read_main_count_tables,
+)
+from cram_results import (
+    NO_SUM, SAMPLES_FILE, find_finished_cram_problems, find_results_cram_problem, find_samples_with_other_reads, get_cram_names, parse_samples, read_cram_samples,
 )
 
 def ensure_directories_exist(config):
@@ -364,6 +368,35 @@ def validate_strand_settings(config):
     config["strand_check"] = strand_check
 
 
+def validate_cram_settings(config):
+    """Check the write_cram setting and store it as a bool.
+
+    A missing key takes its default, False. write_cram is refused together with
+    remove_duplicates: a BAM without its duplicates does not hold every read, so its CRAM
+    could not stand in for the reads.
+    """
+    write_cram = config.get("write_cram", False)
+    if isinstance(write_cram, str) and write_cram.strip().lower() in ("true", "false"):
+        write_cram = write_cram.strip().lower() == "true"
+    if not isinstance(write_cram, bool):
+        raise ValueError(
+            f"ERROR: Cannot read write_cram set to {write_cram!r}. "
+            "Set write_cram to true (write a CRAM file of each sample after duplicate "
+            "marking and check it against the BAM file and the reads) or to false."
+        )
+    config["write_cram"] = write_cram
+
+    # The rule mark_duplicates reads remove_duplicates in the same way.
+    remove_duplicates = str(config.get("remove_duplicates", False)).lower() == "true"
+    if write_cram and remove_duplicates:
+        raise ValueError(
+            "ERROR: Cannot write CRAM files with remove_duplicates set to true. "
+            "The BAM file then lacks the removed reads, so the CRAM file could not hold "
+            "every read that was aligned. Set remove_duplicates to false, or set "
+            "write_cram to false."
+        )
+
+
 def validate_reference_inputs(config):
     """Validate that the reference FASTA and annotation files exist."""
     fasta_path = os.path.expanduser(config["reference_fasta"])
@@ -449,6 +482,22 @@ def validate_feature_attribute(gtf_path, feature_type, attribute_key):
         raise ValueError(
             f"ERROR: Attribute '{attribute_key}' not found for feature type '{feature_type}' in {gtf_path}."
         )
+
+def describe_unknown_run_tag(config, run_tag):
+    """Return the message for a target name whose run tag has no selected samples.
+
+    The workflow does not know the samples of such a run tag, so it cannot check its kept files.
+    """
+    message = f"ERROR: Cannot copy the results of {run_tag}. "
+    if config.get("selected_samples"):
+        return message + (
+            f"None of the selected samples belongs to it. Add all samples of {run_tag} to selected_samples, "
+            "or leave the target name out."
+        )
+    return message + (
+        "No sample or merged group of the sample sheet has results with this name. The results of a merged "
+        "group have the name of its run tag. Correct the target name, or leave it out."
+    )
 
 def get_count_table_kind(run_tag, samples_df, run_tag_samples):
     """Return 'paired' or 'single', as the count tables of a run tag are named.
@@ -576,6 +625,20 @@ def find_finished_counts_of_another_strandedness(config, run_tags, samples_df, r
             found[run_tag] = tables
     return found
 
+def find_outputs_to_add(config, run_tag):
+    """Return the outputs that the settings ask for and the results of a run tag lack, as the messages name them.
+
+    The rule all asks for the two files below by name. So Snakemake makes the results of the run
+    tag again when one of them is missing, although copy_complete.txt exists.
+    """
+    folder = os.path.join(config['results_dir'], str(run_tag))
+    asked_for = []
+    if config.get("strand_check"):
+        asked_for.append(("strand check", os.path.join(folder, "strand", "strand_summary.tsv")))
+    if config.get("write_cram"):
+        asked_for.append(("CRAM file", os.path.join(folder, "cram_check.tsv")))
+    return tuple(name for name, path in asked_for if not os.path.exists(path))
+
 def describe_finished_counts(config, finished_counts, run_tags, samples_df, run_tag_samples, asked_by_name=False):
     """Return the message for count tables in the results that this run would replace with other counts.
 
@@ -594,9 +657,7 @@ def describe_finished_counts(config, finished_counts, run_tags, samples_df, run_
     for run_tag, tables in finished_counts.items():
         values = set(tables.values())
         if len(values) == 1 and UNCLEAR not in values:
-            folder = os.path.join(config['results_dir'], str(run_tag))
-            lacks_strand_check = config["strand_check"] and not os.path.exists(os.path.join(folder, "strand", "strand_summary.tsv"))
-            old_values.setdefault((values.pop(), lacks_strand_check), []).append(run_tag)
+            old_values.setdefault((values.pop(), find_outputs_to_add(config, run_tag)), []).append(run_tag)
         else:
             without_a_value.append(run_tag)
 
@@ -614,7 +675,7 @@ def describe_finished_counts(config, finished_counts, run_tags, samples_df, run_
         lines.append(
             "The workflow stopped before it changed the results or the processing folder. You can go on in one of these ways:"
         )
-    for (value, lacks_strand_check), tags in sorted(old_values.items()):
+    for (value, outputs_to_add), tags in sorted(old_values.items()):
         way = f"Set strandedness to {value}"
         if len(tags) < len(run_tags):
             if all(tag in run_tag_samples for tag in tags):
@@ -635,12 +696,12 @@ def describe_finished_counts(config, finished_counts, run_tags, samples_df, run_
             if len(tags) < len(run_tags):
                 way += f". Name only targets of {join_names(tags)}"
             effect = "can then copy the results again"
-        elif lacks_strand_check:
-            effect = "then adds the strand check and writes the other results again"
+        elif outputs_to_add:
+            effect = f"then adds the {' and the '.join(outputs_to_add)} and writes the other results again"
         else:
             effect = "then makes the missing results"
-            # The rule all asks only for copy_complete.txt and the strand summary. When they exist,
-            # Snakemake makes no other result of the run tag again.
+            # The rule all asks only for copy_complete.txt, the strand summary and the CRAM report. When
+            # they exist, Snakemake makes no other result of the run tag again.
             markers = [os.path.join(config['results_dir'], str(tag), "copy_complete.txt") for tag in tags]
             markers = [path for path in markers if os.path.exists(path)]
             if markers:
@@ -741,6 +802,546 @@ def describe_broken_strand_folders(config, broken_folders):
     )
     return "\n".join(lines)
 
+def find_strand_folders_of_an_earlier_copy(config, run_tags):
+    """Return the run tags whose strand files in the results were not made by the last copy.
+
+    The sample marker lists what the last copy wrote. When it lists results but no strand check, the strand files are
+    from a copy before it and can belong to another alignment than the count tables.
+    """
+    found = []
+    for run_tag in run_tags:
+        folder = os.path.join(config['results_dir'], str(run_tag))
+        if not os.path.lexists(os.path.join(folder, "strand", "strand_summary.tsv")):
+            continue
+        try:
+            with open(os.path.join(folder, "copy_complete.txt"), encoding="utf-8", errors="replace") as handle:
+                lines = handle.read().splitlines()
+        except OSError:
+            continue
+        if "Copied:" in lines and "- Strand check tables and summary" not in lines:
+            found.append(run_tag)
+    return found
+
+def describe_strand_folders_of_an_earlier_copy(config, run_tags):
+    """Return the message for strand files in the results that the last copy did not make"""
+    return "\n".join([
+        f"ERROR: Cannot use the strand check results of these run tags: {join_names(run_tags)}.",
+        "The workflow copied the counts later without the strand check, so the strand files can belong to another alignment. "
+        "The workflow stopped for all selected samples.",
+        "Move these paths out of the results folder and run the workflow again with the same selection:",
+        *(f"  {os.path.join(config['results_dir'], str(run_tag), 'strand')}" for run_tag in run_tags),
+        "The workflow then processes these run tags again. When the processing folder was cleaned up, it "
+        "starts from the reads and replaces their counts, RPKM tables and coverage tracks.",
+    ])
+
+def find_broken_cram_files(config, run_tag_samples):
+    """Return the run tags whose CRAM files in the results are not one whole, checked copy, each with the problems.
+
+    Without the report or the sample marker the copy is not done. The workflow then makes the
+    results again, so such a run tag is left out.
+    """
+    found = {}
+    for run_tag in run_tag_samples:
+        folder = os.path.join(config['results_dir'], str(run_tag))
+        if all(os.path.exists(os.path.join(folder, name)) for name in ("cram_check.tsv", "copy_complete.txt")):
+            problems = find_finished_cram_problems(folder, run_tag)
+            if problems:
+                found[run_tag] = problems
+    return found
+
+def describe_broken_cram_files(config, broken_cram_files):
+    """Return the message for CRAM files in the results that are not one whole, checked copy"""
+    lines = [
+        f"ERROR: Cannot use the CRAM files in the results of these run tags: {join_names(broken_cram_files)}.",
+        "The workflow stopped for all selected samples.",
+    ]
+    for problems in broken_cram_files.values():
+        lines.extend(f"  {problem}" for problem in problems)
+    lines.append(
+        "A CRAM file can be the only alignment that is left, so keep it. "
+        "Move these files together to another folder and run the workflow again:"
+    )
+    for run_tag in broken_cram_files:
+        paths = [os.path.join(config['results_dir'], str(run_tag), name)
+                 for name in (*get_cram_names(run_tag), SAMPLES_FILE)]
+        marker = os.path.join(config['results_dir'], str(run_tag), "copy_complete.txt")
+        if not os.path.isfile(marker):
+            paths.append(marker)
+        lines.extend(f"  {path}" for path in paths if os.path.lexists(path))
+    example = os.path.join(config['results_dir'], f"{next(iter(broken_cram_files))}.previous")
+    lines.append(f"A new folder in results_dir is safe for the files of one run tag, for example {example}.")
+    lines.append(
+        "The workflow then processes these run tags again. When the processing folder was cleaned up, it "
+        "starts from the reads and replaces their counts, RPKM tables and coverage tracks."
+    )
+    return "\n".join(lines)
+
+def describe_one_folder_for_both(config):
+    """Return the message when results_dir and processing_dir are one folder, otherwise None.
+
+    Without write_cram and strand_check the copy to the results stops such a run, as it did before these settings existed.
+    """
+    if not (config.get("write_cram") or config.get("strand_check")):
+        return None
+    results, processing = config["results_dir"], config["processing_dir"]
+    if os.path.realpath(results) != os.path.realpath(processing):
+        return None
+    return (f"ERROR: Cannot use one folder for the results and for the processing files. results_dir is {results} and processing_dir is "
+            f"{processing}. The workflow stopped before it wrote a file. Set results_dir or processing_dir to another folder. processing_dir "
+            f"can be a folder in results_dir, for example {os.path.join(results, 'processing')}.")
+
+def get_paths_through_links(path):
+    """Return every place that a path needs: each link and each folder left through ".." on the way, and the end of the way.
+
+    The function follows the path from the left, as the operating system does. In link/../name the two dots
+    stand for the folder above the target of the link, not for the folder that holds the link.
+    """
+    found, place, links = [], os.sep, 0
+    waiting = os.path.join(os.getcwd(), path).split(os.sep)
+    while waiting:
+        part = waiting.pop(0)
+        if part in ("", os.curdir):
+            continue
+        if part == os.pardir:
+            found.append(place)
+            place = os.path.dirname(place)
+            continue
+        place = os.path.join(place, part)
+        # More links than this are a circle. The operating system gives up at 40 or fewer.
+        if os.path.islink(place) and links < 40:
+            links += 1
+            found.append(place)
+            target = os.readlink(place)
+            waiting = target.split(os.sep) + waiting
+            place = os.sep if os.path.isabs(target) else os.path.dirname(place)
+    return list(dict.fromkeys([*found, place]))
+
+def shorten_path(path):
+    """Return an absolute path without the parts that lead nowhere, such as folder/../ and ./
+
+    After a link the two dots stay, because link/.. is the folder above the target of the link.
+    """
+    parts = []
+    for part in os.path.join(os.getcwd(), path).split(os.sep):
+        if part in ("", os.curdir):
+            continue
+        if part == os.pardir and not parts:
+            continue
+        if part == os.pardir and parts[-1] != os.pardir and not os.path.islink(os.path.join(os.sep, *parts)):
+            parts.pop()
+        else:
+            parts.append(part)
+    return os.path.join(os.sep, *parts)
+
+class CleanupFolders:
+    """The folders that copy_results and copy_results_all remove, for a test whether a path leads into one of them.
+
+    The results folder can hold many samples, and the sheet many run tags. So the object looks up each cleanup folder and each folder
+    on the ways of the paths only once.
+    """
+
+    def __init__(self, config, run_tag_samples):
+        # The run tags whose cleanup removes a folder. The end of the run removes the folder reference, which belongs to none.
+        self.run_tags = {os.path.join(config["processing_dir"], "reference"): {None}}
+        for run_tag, samples in run_tag_samples.items():
+            for name in (*(str(sample) for sample in samples), os.path.join("merged", str(run_tag)), str(run_tag)):
+                self.run_tags.setdefault(os.path.join(config["processing_dir"], name), set()).add(str(run_tag))
+        self.by_path, self.by_id, self.answers = {}, {}, {}
+        for folder in self.run_tags:
+            for path in {os.path.abspath(folder), os.path.realpath(folder)}:
+                self.by_path.setdefault(path, []).append(folder)
+            if os.path.exists(folder):
+                self.by_id.setdefault(self.get_id(folder), []).append(folder)
+
+    @staticmethod
+    def get_id(path):
+        """Return the two numbers that all names of one file or folder have in common"""
+        status = os.stat(path)
+        return status.st_dev, status.st_ino
+
+    def find_folders_that_hold(self, path):
+        """Return the folders that are the path or hold it. Two names of one folder count as the same.
+
+        A folder that does not exist yet is compared by its path after all links.
+        """
+        if path not in self.answers:
+            found = [*self.by_path.get(path, ())]
+            if os.path.exists(path):
+                found += self.by_id.get(self.get_id(path), ())
+            above = os.path.dirname(path)
+            self.answers[path] = list(dict.fromkeys([*found, *(self.find_folders_that_hold(above) if above != path else ())]))
+        return self.answers[path]
+
+    def find_folder_on_the_way(self, path, replaced_by=None):
+        """Return the folder that a path leads into, otherwise None.
+
+        The file or folder at the end of the path is also lost when only a link on the way to it lies in one of the folders. A folder
+        does not count when only the cleanup of the run tag replaced_by removes it.
+        """
+        for place in get_paths_through_links(path):
+            for folder in self.find_folders_that_hold(place):
+                if replaced_by is None or self.run_tags[folder] != {replaced_by}:
+                    return folder
+        return None
+
+def read_folder(folder):
+    """Return the entries of a folder, sorted by name, or an empty list when the path is no folder that can be read"""
+    try:
+        with os.scandir(folder) as entries:
+            return sorted(entries, key=lambda entry: entry.name)
+    except OSError:
+        return []
+
+def find_cram_files_in_results(config):
+    """Return {name of a folder in results_dir: (names of its CRAM files, links to files that belong to them)}.
+
+    A user can rename a results folder or a CRAM file, so any name of a folder and any file name with the ending .cram counts, also
+    when the sample sheet does not list the sample. The links are those that lead to a file: a CRAM file, its index, its md5 file, the
+    list of samples or the report. The function looks only into the folders directly in results_dir. processing_dir can be one
+    of them, and the CRAM files of the processing folders lie deeper.
+    """
+    found = {}
+    for folder in read_folder(config["results_dir"]):
+        entries = read_folder(folder.path)
+        crams = [entry.name for entry in entries if entry.name.endswith(".cram") and not os.path.isdir(entry.path)]
+        if crams:
+            belong = {name for cram in crams for name in (*get_cram_names(cram[:-len(".cram")]), SAMPLES_FILE)}
+            found[folder.name] = crams, [entry.name for entry in entries
+                                         if entry.name in belong and entry.is_symlink() and os.path.exists(entry.path)]
+    return found
+
+def find_paths_that_cram_files_need(config, run_tags):
+    """Return (kind, path, folder in results_dir or None, run tag or None) for each path that must outlive the cleanup.
+
+    The list is empty when the cleanup is off, and when the results hold no CRAM file and get none. CRAM files of an earlier run also
+    count when this run writes none and does not list their samples. The kinds are:
+
+    - "FASTA": reference_fasta. samtools needs it to read a CRAM file.
+    - "index": the index next to it, with the path that samtools gets from get_cram_reference.
+    - "results": results_dir, the results folder of each run tag of this run, each folder in results_dir that holds a CRAM file, and each
+      link in such a folder that leads to a CRAM file or to a file that belongs to it. Any other file lies in its folder and has no line.
+
+    The run tag is the one whose copy replaces the link before it removes the processing folders of that run tag.
+    """
+    if str(config.get("cleanup_processing", False)).lower() != "true":
+        return []
+    results, with_cram = config["results_dir"], find_cram_files_in_results(config)
+    if not (config.get("write_cram") or with_cram):
+        return []
+    paths = []
+    if config.get("reference_fasta"):
+        fasta = os.path.expanduser(config["reference_fasta"])
+        paths.append(("FASTA", fasta, None, None))
+        index = f"{shorten_path(fasta)}.fai"
+        # The workflow writes a missing index next to the FASTA file. It does not write through a link that leads nowhere.
+        if os.path.exists(index):
+            paths.append(("index", index, None, None))
+    paths.append(("results", results, None, None))
+    run_tags = [str(run_tag) for run_tag in run_tags]
+    for name in dict.fromkeys([*run_tags, *with_cram]):
+        folder = os.path.join(results, name)
+        paths.append(("results", folder, results, None))
+        crams, links = with_cram.get(name, ([], []))
+        # A run without write_cram replaces no CRAM file. It also does not process a run tag whose results hold <run tag>.cram.
+        replaced = {*get_cram_names(name), SAMPLES_FILE} if name in run_tags and (config.get("write_cram") or f"{name}.cram" in crams) else ()
+        paths += [("results", os.path.join(folder, link), folder, name if link in replaced else None) for link in links]
+    return paths
+
+def find_paths_that_the_cleanup_removes(config, run_tag_samples, kinds):
+    """Return {path: folder} for the paths of these kinds of find_paths_that_cram_files_need that lie in a folder that the cleanup removes.
+
+    A path in a folder of the result has no line of its own. The cleanup of this run also reaches the CRAM files of
+    samples that this run does not process.
+    """
+    paths = [entry for entry in find_paths_that_cram_files_need(config, run_tag_samples) if entry[0] in kinds]
+    if not paths:
+        return {}
+    cleanup_folders, lost = CleanupFolders(config, run_tag_samples), {}
+    for _kind, path, above, replaced_by in paths:
+        if above in lost or config["results_dir"] in lost:
+            continue
+        folder = cleanup_folders.find_folder_on_the_way(path, replaced_by)
+        if folder:
+            lost[path] = folder
+    return lost
+
+def describe_fasta_that_the_cleanup_removes(config, run_tag_samples):
+    """Return the message when the cleanup removes the FASTA file that the CRAM files need, or its index, otherwise None"""
+    # The FASTA file comes first. A FASTA file that moved gets a new index.
+    lost = find_paths_that_the_cleanup_removes(config, run_tag_samples, ("FASTA", "index"))
+    if not lost:
+        return None
+    path, folder = next(iter(lost.items()))
+    fasta = os.path.expanduser(config["reference_fasta"])
+    start = "The workflow stopped before it wrote a file. You can go on in one of these ways:"
+    if path == fasta:
+        return "\n".join([
+            f"ERROR: The cleanup would remove the FASTA file {fasta}, and samtools needs it to read the CRAM files.",
+            f"  It lies in {folder}, which cleanup_processing removes.",
+            f"  The path leads to {os.path.realpath(fasta)}.",
+            start,
+            "  - Move the FASTA file out of these folders and set reference_fasta to its new path.",
+            "  - Set cleanup_processing to false.",
+        ])
+    # The folder of the FASTA file stays, so the index is a link.
+    return "\n".join([
+        f"ERROR: The cleanup would remove the index {path} of the FASTA file, and samtools needs it to read the CRAM files.",
+        f"  This link leads to {os.path.realpath(path)}. The path needs {folder}, which cleanup_processing removes.",
+        start,
+        f"  - Remove the link {path} and copy {os.path.realpath(path)} to its place.",
+        "  - Set cleanup_processing to false.",
+    ])
+
+def find_results_that_the_cleanup_removes(config, run_tag_samples):
+    """Return {path: folder} for the results that lie in a folder that the cleanup removes"""
+    return find_paths_that_the_cleanup_removes(config, run_tag_samples, ("results",))
+
+def describe_results_that_the_cleanup_removes(config, run_tag_samples):
+    """Return the message when the cleanup removes results that CRAM files need, otherwise None"""
+    lost = find_results_that_the_cleanup_removes(config, run_tag_samples)
+    if not lost:
+        return None
+    # A later run with another results_dir removes these folders too, so results that are there must leave them first.
+    there = [os.path.realpath(path) for path in lost if os.path.exists(path)]
+    links, broken = ([path for path in lost if os.path.islink(path) and os.path.exists(path) == exists] for exists in (True, False))
+    kind = "folders" if all(os.path.isdir(path) for path in there) else "files and folders"
+    move = f"Move these {kind} to a place that the cleanup leaves: {join_names(there)}. Then use" if there else "Use"
+    # A link to a file has its folder in results_dir, and only the CRAM file ends with .cram.
+    only_with = all(os.path.isfile(path) and not path.endswith(".cram") for path in lost)
+    loss = "files that belong to a CRAM file" if only_with else "the CRAM files"
+    # The copy cannot make a results folder at the place of a link that leads nowhere.
+    remove = f"remove these links, which lead nowhere: {join_names(broken)}"
+    ways = [f"{move} a results_dir that does not lead into a folder that the cleanup removes."]
+    if len(links) + len(broken) == len(lost):  # Any other path needs another results_dir.
+        ways.append(f"Move them in the same way, keep results_dir, and make these links lead to the new place: {join_names(links)}."
+                    + (f" Also {remove}." if broken else "") if links else f"Keep results_dir, and {remove}.")
+    ways.append(f"Set cleanup_processing to false{f', and {remove}' if broken else ''}.")
+    return "\n".join([
+        f"ERROR: The cleanup would remove the results in {join_names(lost)}, and with them {loss}.",
+        *(f"  {path} leads to {os.path.realpath(path)}. This path needs {folder}, which cleanup_processing removes." for path, folder in lost.items()),
+        "The workflow stopped before it wrote a file. You can go on in one of these ways:",
+        *(f"  - {way}" for way in ways),
+    ])
+
+def describe_names_that_share_a_folder(config):
+    """Return the message when the cleanup of one run tag removes processing files that others need, otherwise None.
+
+    A sample and a run tag with one name share a folder in processing_dir. The folders merged and reference in it
+    belong to all run tags. The end of the run needs the annotation in reference, also when the sheet has one run tag. The function reads the whole sheet, because kept files can belong to samples that are not selected.
+    """
+    if not config.get("write_cram") or str(config.get("cleanup_processing", False)).lower() != "true":
+        return None
+    sheet = pd.read_csv(config['samples_csv'])
+    run_tags = sheet['run_tag'] if 'run_tag' in sheet.columns else [""] * len(sheet)
+    groups = {str(sample): str(get_group_name(sample, run_tag)) for sample, run_tag in zip(sheet['sample_name'], run_tags)}
+    all_groups = set(groups.values())
+    lines = [
+        f"  The sample {sample} of the run tag {group} has the name of another run tag. Rename the sample or the run tag {sample} in {config['samples_csv']}."
+        for sample, group in groups.items() if sample != group and sample in all_groups
+    ]
+    lines += [
+        f"  {name} is the name of a folder that all run tags share. Give the sample or run tag {name} another name in {config['samples_csv']}."
+        for name in (("merged", "reference") if len(all_groups) > 1 else ("reference",)) if name in all_groups or name in groups
+    ]
+    if not lines:
+        return None
+    return "\n".join([
+        "ERROR: Cannot clean up the processing files of these samples and run tags, because the cleanup would remove files that are still needed.",
+        *lines,
+        "The workflow stopped before it wrote a file. You can also set cleanup_processing to false.",
+    ])
+
+def get_sample_lines(samples, samples_df):
+    """Return the lines that the list of samples of a CRAM file must have after the sample sheet: the name and the md5 sums of its reads.
+
+    A sum that the sheet does not give is NO_SUM. The workflow does not use a sum in the sheet for reads from SRA.
+    """
+    lines = []
+    for sample in samples:
+        columns = ("checksum_1", "checksum_2") if samples_df.loc[sample, 'read_type'] == 'paired' else ("checksum_1",)
+        values = [samples_df.loc[sample, column] if column in samples_df.columns else "" for column in columns]
+        without_sums = samples_df.loc[sample, 'source_type'] == 'sra_paired'
+        sums = ["" if without_sums or pd.isna(value) else str(value).strip().lower() for value in values]
+        lines.append("\t".join([str(sample), *(value or NO_SUM for value in sums)]))
+    return lines
+
+def compare_cram_samples(config, run_tag, samples_df, run_tag_samples):
+    """Return (problem, names) for the CRAM file in the results of a run tag.
+
+    problem is a sentence when the file holds other samples or other reads than the sample sheet lists, or when
+    no list tells what it holds. Otherwise it is None, and the names are those of the samples whose reads
+    cannot be compared yet, because the sheet has no md5 sum of a read file.
+    """
+    # The names pass through the format of the list, so that both sides are read in the same way. copy_results makes the
+    # same comparison with the same function before it replaces the file.
+    listed = parse_samples("\n".join(get_sample_lines(run_tag_samples[run_tag], samples_df)))
+    return find_results_cram_problem(os.path.join(config['results_dir'], str(run_tag)), run_tag, "the sample sheet", listed)
+
+def find_cram_files_in_the_way(config, run_tags, samples_df, run_tag_samples):
+    """Return {run tag: result of compare_cram_samples} for the run tags whose results hold a CRAM file"""
+    return {run_tag: compare_cram_samples(config, run_tag, samples_df, run_tag_samples) for run_tag in run_tags
+            if os.path.lexists(os.path.join(config['results_dir'], str(run_tag), f"{run_tag}.cram"))}
+
+def find_cram_files_to_keep(config, run_tags, samples_df, run_tag_samples):
+    """Return the run tags whose results hold a CRAM file that a copy must not replace or stand next to.
+
+    The result maps each run tag to the result of compare_cram_samples. A CRAM file can be the only alignment
+    that is left. So the copy may replace it only with a CRAM file of the same samples and reads. With
+    write_cram off, the new counts and the old CRAM file would not come from the same alignment.
+    """
+    return {run_tag: (problem, not_compared) for run_tag, (problem, not_compared)
+            in find_cram_files_in_the_way(config, run_tags, samples_df, run_tag_samples).items()
+            if problem or not config.get("write_cram")}
+
+def describe_reads_not_compared(config, run_tags, samples_df, run_tag_samples):
+    """Return one line for each CRAM file in the results whose reads the workflow can compare only when it copies the new file"""
+    lines = []
+    for run_tag, (problem, names) in find_cram_files_in_the_way(config, run_tags, samples_df, run_tag_samples).items():
+        if names and not problem:
+            folder = os.path.join(config['results_dir'], str(run_tag))
+            lines.append(f"Note: {describe_missing_sums(names)} The copy to the results replaces {os.path.join(folder, f'{run_tag}.cram')} only "
+                         f"when the md5 sums of the read files are those in {os.path.join(folder, SAMPLES_FILE)}.")
+    return lines
+
+def describe_missing_sums(names):
+    """Return the sentence that names the samples without an md5 sum of each read file in the sample sheet"""
+    return f"The sample sheet has no md5 sum of the reads of {join_names(names)}."
+
+def describe_cram_files_to_keep(config, cram_files, asked_by_name=False):
+    """Return the message for CRAM files in the results that this run must not replace or stand next to.
+
+    cram_files comes from find_cram_files_to_keep. asked_by_name says that the user named a target of the copy to the results.
+    """
+    lines = [f"ERROR: Cannot replace the results of these run tags, because they hold a CRAM file: {join_names(cram_files)}."]
+    for run_tag, (problem, _not_compared) in cram_files.items():
+        cram = os.path.join(config['results_dir'], str(run_tag), f"{run_tag}.cram")
+        if problem:
+            lines.append(f"  {problem}")
+        if not config.get("write_cram"):
+            lines.append(f"  write_cram is false, so the new results would be next to {cram} of an earlier run.")
+    lines.append(
+        "A CRAM file can be the only alignment that is left, so keep it. The workflow stopped for all selected "
+        "samples, and the results stay as they are. You can go on in one of these ways:"
+    )
+    new_target = " Begin the target name with the new results_dir." if asked_by_name else ""
+    lines.append(f"  - Use a new results_dir. The old results then stay as they are.{new_target}")
+    folders = [os.path.join(config['results_dir'], str(run_tag)) for run_tag in cram_files]
+    lines.append(f"  - Move these folders aside and run the workflow again: {join_names(folders)}. A new name in results_dir is safe, "
+                 f"for example {folders[0]}.previous.")
+    if not any(problem for problem, _not_compared in cram_files.values()):
+        not_compared = [name for _problem, names in cram_files.values() for name in names]
+        if not_compared:
+            reads = (f"{describe_missing_sums(not_compared)} The run stops at the copy to the results when the read files have other md5 sums "
+                     "than the list next to the CRAM file.")
+        else:
+            reads = "The sample sheet lists the same md5 sums of the reads."
+        lines.append(f"  - Set write_cram to true. The run then replaces the CRAM file with a new one. {reads}")
+    return "\n".join(lines)
+
+def read_result_samples(config, run_tag):
+    """Return the names of the samples in the results of a run tag, or None when no file names them"""
+    folder = os.path.join(config['results_dir'], str(run_tag))
+    if os.path.exists(os.path.join(folder, f"{run_tag}.cram")):
+        held, _reason = read_cram_samples(folder, run_tag)
+        if held is not None:
+            return list(held)
+    start = "Run tag group containing samples: "
+    try:
+        with open(os.path.join(folder, "copy_complete.txt"), encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if line.startswith(start):
+                    return line[len(start):].split() or None
+    except OSError:
+        pass
+    return None
+
+def find_results_with_samples_not_listed(config, run_tags, run_tag_samples):
+    """Return {run tag: (samples in its results, those that the sample sheet does not list for it)}.
+
+    A copy would replace these results with those of fewer or other samples. Results that name no samples are left out.
+    """
+    found = {}
+    for run_tag in run_tags:
+        # The sample marker separates the names with spaces, so a name that holds a space is split here too.
+        held = " ".join(read_result_samples(config, run_tag) or []).split()
+        listed = " ".join(str(name) for name in run_tag_samples.get(run_tag, [])).split()
+        missing = [name for name in held if name not in listed]
+        if missing:
+            found[run_tag] = (held, missing)
+    return found
+
+def describe_results_with_samples_not_listed(config, results, asked_by_name=False):
+    """Return the message for results of samples that the sample sheet does not list.
+
+    results comes from find_results_with_samples_not_listed. asked_by_name says that the user named a target of the copy to the results.
+    """
+    folders = {run_tag: os.path.join(config['results_dir'], str(run_tag)) for run_tag in results}
+    new_target = " Begin the target name with the new results_dir." if asked_by_name else ""
+    return "\n".join([
+        "ERROR: Cannot replace the results of these run tags, because they hold samples that the sample sheet does not list: "
+        f"{join_names(results)}.",
+        *(f"  {folders[run_tag]} holds the samples {join_names(held)}. The sample sheet does not list {join_names(missing)} for {run_tag}."
+          for run_tag, (held, missing) in results.items()),
+        "The workflow stopped for all selected samples, and the results stay as they are. You can go on in one of these ways:",
+        "  - Add the missing samples to the sample sheet. The run then makes the results of all samples again.",
+        f"  - Use a new results_dir. The old results then stay as they are.{new_target}",
+        f"  - Move these folders aside: {join_names(folders.values())}. A new name in results_dir is safe, "
+        f"for example {next(iter(folders.values()))}.previous.",
+    ])
+
+def describe_index_that_cannot_be_written(config):
+    """Return the message when samtools needs an index of the FASTA file that is missing and that the workflow cannot write.
+
+    The result is None when the index exists or can be written. Without this test the run stops after the alignment.
+    """
+    fasta = shorten_path(os.path.expanduser(config["reference_fasta"]))
+    folder = os.path.dirname(fasta)
+    if os.path.lexists(f"{fasta}.fai") or os.access(folder, os.W_OK):
+        return None
+    return "\n".join([
+        f"ERROR: samtools needs the index {fasta}.fai to write CRAM files. The file is missing, and you cannot write to {folder}.",
+        "The workflow stopped before the first job. You can go on in one of these ways:",
+        f"  - Make the index once with the command samtools faidx {shlex.quote(fasta)}, as a user who can write to that folder.",
+        "  - Copy the FASTA file to a folder that you can write to and set reference_fasta to the copy.",
+        "  - Set write_cram to false.",
+    ])
+
+def find_other_reads(config, run_tag, samples_df, run_tag_samples):
+    """Return the samples whose md5 sums differ between the list next to the CRAM file of a run tag and the sample sheet"""
+    held, _reason = read_cram_samples(os.path.join(config['results_dir'], str(run_tag)), run_tag)
+    listed = parse_samples("\n".join(get_sample_lines(run_tag_samples[run_tag], samples_df)))
+    return find_samples_with_other_reads(held, listed) if held is not None and set(held) == set(listed) else []
+
+def describe_old_bam_files(config, run_tags):
+    """Return one line for each BAM file in the results of these run tags when this run does not write one.
+
+    The other results of the run tag are then new, and the BAM file can hold other reads.
+    """
+    if str(config.get("copy_bam", False)).lower() == "true":
+        return []
+    paths = [os.path.join(config['results_dir'], str(run_tag), f"{run_tag}{ending}") for run_tag in run_tags for ending in (".picard.bam", ".bam")]
+    return [f"Note: {path} is from an earlier run. This run does not replace it, because copy_bam is false." for path in paths if os.path.lexists(path)]
+
+def describe_finished_groups_of_other_samples(config, finished_run_tags, samples_df, run_tag_samples):
+    """Return one line for each finished run tag whose results hold other samples or reads than the sample sheet lists.
+
+    The workflow skips a finished run tag. Without this line a change of its rows in the sheet has no visible effect.
+    """
+    lines = []
+    for run_tag in finished_run_tags:
+        held = read_result_samples(config, run_tag)
+        listed = [str(name) for name in run_tag_samples[run_tag]]
+        # The sample marker separates the names with spaces, so a name that holds a space is split here too.
+        if held is None or set(" ".join(held).split()) == set(" ".join(listed).split()):
+            reads = find_other_reads(config, run_tag, samples_df, run_tag_samples)
+            if reads:
+                lines.append(f"Note: The finished results of {run_tag} hold other reads of {join_names(reads)} than the sample sheet lists. "
+                             f"The md5 sums differ. The workflow skips {run_tag}.")
+            continue
+        lines.append(f"Note: The finished results of {run_tag} hold the samples {join_names(held)}. The sample sheet lists "
+                     f"{join_names(listed)}. The workflow skips {run_tag}.")
+    return lines
+
 def is_sample_completed(config, sample, samples_df):
     """Check if a sample has already been processed"""
     try:
@@ -805,6 +1406,13 @@ def is_sample_completed(config, sample, samples_df):
         if config.get("strand_check", False):
             strand_summary = os.path.join(config['results_dir'], effective_name, "strand", "strand_summary.tsv")
             final_results_exist = final_results_exist and os.path.exists(strand_summary)
+
+        # With write_cram on, a sample is complete only when its CRAM files are one whole, checked
+        # copy. Otherwise a sample that was finished before write_cram was turned on, or whose copy
+        # was stopped, would be skipped.
+        if config.get("write_cram", False) and final_results_exist:
+            folder = os.path.join(config['results_dir'], effective_name)
+            final_results_exist = not find_finished_cram_problems(folder, effective_name)
 
         return final_results_exist
     except Exception as e:

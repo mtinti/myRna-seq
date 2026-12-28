@@ -1,0 +1,6 @@
+sample_name,read_type,source_type,file_path_1,file_path_2,checksum_1,checksum_2,run_tag
+CRAM_SINGLE,single,local,tests/test_cram/reads/cram_A_R1.fastq.gz,,77178503984d6bf50301b00cbc3c4ca0,,
+CRAM_PAIRED,paired,local,tests/test_cram/reads/cram_A_R1.fastq.gz,tests/test_cram/reads/cram_A_R2.fastq.gz,77178503984d6bf50301b00cbc3c4ca0,ea814e4a07bcf4b3783036e14c313bda,
+CRAM_NANOPORE,nanopore,local,tests/test_cram/reads/cram_long.fastq.gz,,17b8243aa8447984cd70b87586d16b4f,,
+CRAM_MERGED_1,paired,local,tests/test_cram/reads/cram_B_R1.fastq.gz,tests/test_cram/reads/cram_B_R2.fastq.gz,7ecbe67ccf324f642e38868eac9e3434,606dd6750377f3d25f20c170ade4bacf,CRAM_MERGED
+CRAM_MERGED_2,paired,local,tests/test_cram/reads/cram_C_R1.fastq.gz,tests/test_cram/reads/cram_C_R2.fastq.gz,728c49244e6008adb75c0931ad1cd3f6,9dd3a8e9d9724aeb1b23ed2e54e4a34c,CRAM_MERGED

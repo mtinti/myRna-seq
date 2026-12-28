@@ -670,6 +670,77 @@ def test_a_stop_on_a_target_name_after_a_cleanup_adds_only_the_reference_files()
         assert made == reference, f"The stopped run made {made - reference} in the processing folder."
 
 
+def check_target_refused(copy, target, sentences, *options, **settings):
+    """Check that a run with a target name and cleanup stops with the sentences and leaves the results and the processing files"""
+    before = copy.snapshot("results"), {path: held for path, held in copy.snapshot("processing").items() if "/reference" not in path}
+    for start in (("-f", target), ("--dry-run", target), ("--unlock", target)):
+        run = copy.snakemake(*start, *options, cleanup=True, **settings)
+        after = copy.snapshot("results"), {path: held for path, held in copy.snapshot("processing").items() if "/reference" not in path}
+        assert after == before, f"The run with {start} changed the results or the processing files. {run.tail()}"
+        if start[0] == "--unlock" and run.code == 0:
+            continue  # Some versions of Snakemake unlock before they build the job graph.
+        assert run.code == 1, f"The run with {start} does not stop. {run.tail()}"
+        for sentence in sentences:
+            assert sentence in run.errors, f"The message does not say '{sentence}'. {run.tail()}"
+        assert "Traceback" not in run.text, run.tail()
+
+
+def test_a_target_name_of_a_group_that_is_not_selected_stops_and_keeps_the_processing_files():
+    message = ("ERROR: Cannot copy the results of GROUP. None of the selected samples belongs to it. Add all samples of GROUP to "
+               "selected_samples, or leave the target name out.")
+    for merged in ([PAIRED, PAIRED_2], [PAIRED]):
+        with WorkflowCopy() as copy:
+            sheet = copy.write_sheet({SINGLE: "", **GROUP})
+            copy.keep_processing("GROUP", [PAIRED, PAIRED_2], strand=True, merged=merged)
+            for target in marker_and_summary("GROUP"):
+                check_target_refused(copy, target, [message], sheet=sheet, selected=SINGLE, strand_check=True)
+            # Both ways out of the message
+            check_scheduled(copy.dry_run(sheet=sheet, selected=SINGLE, strand_check=True), {"copy_results": 1})
+            if merged == [PAIRED, PAIRED_2]:
+                run = copy.snakemake(target, sheet=sheet, selected=f"{PAIRED},{PAIRED_2}", strand_check=True)
+                check_scheduled(run, {"copy_results": 1})
+                assert copy.exists(target), f"The run did not make the target. {run.tail()}"
+
+
+def test_a_target_name_that_has_no_results_of_its_own_stops():
+    # A member of a group has its results under the name of the group.
+    for name in (PAIRED, "MISSPELT"):
+        with WorkflowCopy() as copy:
+            sheet = copy.write_sheet(GROUP)
+            copy.keep_processing(name, [PAIRED], strand=True)
+            message = (f"ERROR: Cannot copy the results of {name}. No sample or merged group of the sample sheet has results with this name. "
+                       "The results of a merged group have the name of its run tag. Correct the target name, or leave it out.")
+            check_target_refused(copy, f"results/{name}/copy_complete.txt", [message], sheet=sheet)
+            check_scheduled(copy.dry_run(sheet=sheet), {"copy_results": 1})
+            check_scheduled(copy.dry_run("results/GROUP/copy_complete.txt", sheet=sheet), {"copy_results": 1})
+
+
+def test_a_target_name_of_a_finished_group_stops_on_a_kept_merge_of_other_samples():
+    for merged in ([PAIRED], [PAIRED, PAIRED_2, SINGLE]):
+        with WorkflowCopy() as copy:
+            sheet = copy.write_sheet(GROUP)
+            copy.finish("GROUP", strand=True)
+            copy.keep_processing("GROUP", [PAIRED, PAIRED_2], strand=True, merged=merged)
+            settings = {"sheet": sheet, "strand_check": True}
+            for target in marker_and_summary("GROUP"):
+                check_target_refused(copy, target, ["ERROR: Cannot reuse the merged alignments of these run tags:",
+                                                    "The processing folder holds a merge of"], **settings)
+            check_nothing_scheduled(copy.dry_run(**settings))
+
+
+def test_a_target_name_of_a_finished_sample_stops_on_kept_counts_of_another_strandedness():
+    with WorkflowCopy() as copy:
+        copy.finish(PAIRED, strand=True)
+        copy.keep_processing(PAIRED, [PAIRED], strand=True, strandedness=2)
+        settings = {"selected": PAIRED, "strand_check": True}
+        for target in marker_and_summary(PAIRED):
+            check_target_refused(copy, target, [f"ERROR: Cannot reuse the counts of these run tags: {PAIRED}."], **settings)
+        check_nothing_scheduled(copy.dry_run(**settings))
+        copy.move_aside(f"processing/{PAIRED}")
+        copy.move_aside("results")
+        check_scheduled(copy.dry_run(target, **settings), {"copy_results": 1})
+
+
 def test_the_process_of_a_copy_job_does_not_stop_on_counts_that_the_running_workflow_replaces():
     with WorkflowCopy() as copy:
         finish_with_newer_processing_files(copy, PAIRED, [PAIRED], 0, 0)
@@ -850,6 +921,54 @@ def test_a_strand_summary_that_disappears_during_the_test_is_not_broken():
                 os.stat = real_stat
             assert broken == ([] if content else [summary]), f"With the summary {content!r} the broken files are {broken}."
             assert sample_utils.find_broken_strand_files({"results_dir": results}, "S", "paired") == [], "A missing summary counts as broken."
+
+
+def test_a_copy_without_the_strand_check_moves_the_strand_files_of_an_earlier_alignment_aside():
+    strand, earlier = f"results/{PAIRED}/strand", f"results/{PAIRED}/strand.earlier"
+    for records in (True, False):
+        with WorkflowCopy() as copy:
+            copy.finish(PAIRED, strand=True)
+            old = {name: copy.read(f"{strand}/{name}") for name in copy.strand_files(PAIRED)}
+            for name in copy.main_files(PAIRED)[:1]:
+                os.remove(copy.path(f"results/{PAIRED}/{name}"))
+            os.remove(copy.path(f"results/{PAIRED}/copy_complete.txt"))
+            copy.keep_processing(PAIRED, [PAIRED], strand=True)
+            # The second time the name strand.earlier is in use.
+            copy.put(f"{earlier}/kept.txt", "kept\n") if not records else None
+            run = copy.snakemake(selected=PAIRED)
+            assert run.code == 0 and not copy.exists(strand), f"The old strand files stay next to the new counts. {run.tail()}"
+            target = earlier if records else f"{earlier}.2"
+            assert {name: copy.read(f"{target}/{name}") for name in old} == old, "The old strand files are not whole."
+            assert records or copy.read(f"{earlier}/kept.txt") == "kept\n"
+            assert run.says(f"Note: The strand check in {strand} belongs to an earlier alignment. It is now in {target}. Set strand_check to true to make a new one."), run.tail()
+            check_nothing_scheduled(copy.dry_run(selected=PAIRED))
+            if not records:
+                copy.forget_records()
+            run = copy.snakemake(selected=PAIRED, strand_check=True)
+            assert run.code == 0 and copy.read(f"{strand}/strand_summary.tsv") == "new\n", f"The strand check is not made again. {run.tail()}"
+            check_nothing_scheduled(copy.dry_run(selected=PAIRED, strand_check=True))
+
+
+def test_strand_files_that_the_last_copy_did_not_make_stop_the_strand_check_until_they_are_moved_aside():
+    marker = f"Results copied successfully for {PAIRED}\nCopied:\n- Feature counts\n"
+    folder = f"results/{PAIRED}/strand"
+    with WorkflowCopy() as copy:
+        copy.finish(PAIRED, strand=True)
+        copy.put(f"results/{PAIRED}/copy_complete.txt", marker)
+        before = copy.snapshot("results")
+        run = copy.snakemake(selected=PAIRED, strand_check=True)
+        for sentence in (f"ERROR: Cannot use the strand check results of these run tags: {PAIRED}.",
+                         "copied the counts later without the strand check", f"  {folder}\n"):
+            assert run.code == 1 and sentence in run.errors, f"The run does not say '{sentence}'. {run.tail()}"
+        assert copy.snapshot("results") == before and not copy.exists("processing"), run.tail()
+        check_nothing_scheduled(copy.dry_run(selected=PAIRED))
+        check_scheduled(copy.dry_run(selected=SINGLE, strand_check=True), STRAND_JOBS)
+        copy.move_aside(folder)
+        check_scheduled(copy.dry_run(selected=PAIRED, strand_check=True), STRAND_JOBS)
+        copy.put(f"results/{PAIRED}/copy_complete.txt", marker + "- Strand check tables and summary\n")
+        for name in copy.strand_files(PAIRED):
+            copy.put(f"{folder}/{name}")
+        check_nothing_scheduled(copy.dry_run(selected=PAIRED, strand_check=True))
 
 
 if __name__ == "__main__":

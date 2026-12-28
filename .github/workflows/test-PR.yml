@@ -3,9 +3,17 @@ name: Pull Request Tests
 on:
   pull_request:
 
+# A new commit stops the tests of the commit before it.
+concurrency:
+  group: pull-request-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# The jobs run at the same time, each on its own machine. TEST_PART gives each machine of a job
+# its share of the checks. The list of parts must hold every part.
 jobs:
   comprehensive-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v3
 
@@ -27,16 +35,8 @@ jobs:
           curl ftp://localhost:2121/ || echo "FTP server connection test failed"
           echo "FTP server started with PID: $(cat $GITHUB_WORKSPACE/ftp_server.pid)"
 
-      - name: Install Miniforge and Snakemake
-        shell: bash -l {0}
-        run: |
-          wget -O Miniforge3.sh "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
-          bash Miniforge3.sh -b -p "${HOME}/conda"
-          source "${HOME}/conda/etc/profile.d/conda.sh"
-          source "${HOME}/conda/etc/profile.d/mamba.sh"
-          conda activate
-          conda create -y -c conda-forge -c bioconda -n snakemake snakemake
-          conda activate snakemake
+      - name: Install Snakemake
+        uses: ./.github/actions/install-snakemake
 
       - name: Run comprehensive tests (main branch)
         shell: bash -l {0}
@@ -74,6 +74,30 @@ jobs:
           head tests/test_counts/test_out/results/SAMPLE_02/SAMPLE_02_counts_single_all.txt
           head tests/test_counts/test_out/results/SAMPLE_02/SAMPLE_02_rpkm_single_all.txt
 
+      - name: Stop FTP server
+        if: always()
+        run: |
+          if [ -f $GITHUB_WORKSPACE/ftp_server.pid ]; then
+            echo "Stopping FTP server with PID: $(cat $GITHUB_WORKSPACE/ftp_server.pid)"
+            kill $(cat $GITHUB_WORKSPACE/ftp_server.pid) || echo "FTP server already stopped"
+            rm $GITHUB_WORKSPACE/ftp_server.pid
+          fi
+
+  workflow-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]
+    env:
+      TEST_PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install Snakemake
+        uses: ./.github/actions/install-snakemake
+
       - name: Test the checks of the workflow that need no pipeline tools
         shell: bash -l {0}
         run: |
@@ -98,6 +122,22 @@ jobs:
           echo "Checking that a failed test ends its step of the GitHub workflows with an error..."
           python tests/test_strand/test_workflow_steps.py
 
+          echo "Checking that no BAM file is removed and no CRAM file is replaced without a whole, checked CRAM file..."
+          python tests/test_cram/test_cram_copy.py
+          python tests/test_cram/test_cram_resume.py
+
+          echo "Checking that the CRAM scripts remove only what they made..."
+          python tests/test_cram/test_output_folders.py
+
+  strand-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install Snakemake
+        uses: ./.github/actions/install-snakemake
+
       - name: Test that the counts follow the strandedness setting on synthetic data
         shell: bash -l {0}
         run: |
@@ -109,11 +149,28 @@ jobs:
           echo "Running the strand test with strandedness 0, 1 and 2..."
           bash tests/test_strand/run_strand_test.sh --use-conda
 
-      - name: Stop FTP server
-        if: always()
+  cram-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]
+    env:
+      TEST_PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install Snakemake
+        uses: ./.github/actions/install-snakemake
+
+      - name: Test that write_cram writes a CRAM file with the reads and the alignments of the BAM file on synthetic data
+        shell: bash -l {0}
         run: |
-          if [ -f $GITHUB_WORKSPACE/ftp_server.pid ]; then
-            echo "Stopping FTP server with PID: $(cat $GITHUB_WORKSPACE/ftp_server.pid)"
-            kill $(cat $GITHUB_WORKSPACE/ftp_server.pid) || echo "FTP server already stopped"
-            rm $GITHUB_WORKSPACE/ftp_server.pid
-          fi
+          # bash -l goes on after a command that fails, unless this line is here.
+          set -eo pipefail
+          source "${HOME}/conda/etc/profile.d/conda.sh"
+          conda activate snakemake
+
+          echo "Running the CRAM test with write_cram off and on..."
+          bash tests/test_cram/run_cram_test.sh --use-conda

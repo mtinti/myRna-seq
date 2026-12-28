@@ -1,0 +1,27 @@
+damage	must_fail	may_fail	failed	exit_code	verdict
+original	none	none	none	0	as expected
+unchanged	none	none	none	0	as expected
+truncated	file_end	index,read_count,read_content,alignments	file_end,index,read_count,read_content,alignments	1	as expected
+read_removed	read_count,read_content,alignments	none	read_count,read_content,alignments	1	as expected
+unplaced_read_removed	read_count,read_content,alignments	none	read_count,read_content,alignments	1	as expected
+unplaced_reads_removed	read_count,read_content,alignments	none	read_count,read_content,alignments	1	as expected
+base_changed	read_content,alignments	none	read_content,alignments	1	as expected
+quality_changed	read_content,alignments	none	read_content,alignments	1	as expected
+name_changed	read_content,alignments	none	read_content,alignments	1	as expected
+strand_flag_changed	read_content,alignments	none	read_content,alignments	1	as expected
+other_reference	reference	index,read_count,read_content,alignments	read_content,reference,alignments	1	as expected
+alignment_moved	alignments	none	alignments	1	as expected
+cigar_changed	alignments	none	alignments	1	as expected
+mapping_quality_changed	alignments	none	alignments	1	as expected
+duplicate_flag_changed	alignments	none	alignments	1	as expected
+quality_fail_flag_changed	alignments	none	alignments	1	as expected
+read_made_secondary	read_count,read_content,alignments	none	read_count,read_content,alignments	1	as expected
+read_made_supplementary	read_count,read_content,alignments	none	read_count,read_content,alignments	1	as expected
+tag_changed	alignments	none	alignments	1	as expected
+text_tag_changed	alignments	none	alignments	1	as expected
+missing_index	index	none	index	1	as expected
+index_of_another_file	index	none	index	1	as expected
+stale_index	index	none	index	1	as expected
+mate_flags_exchanged	read_content,alignments	none	read_content,alignments	1	as expected
+mate_place_changed	alignments	none	alignments	1	as expected
+template_length_changed	alignments	none	alignments	1	as expected

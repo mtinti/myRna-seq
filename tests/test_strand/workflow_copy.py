@@ -30,7 +30,8 @@ NANOPORE = "STRAND_NANOPORE_SENSE"
 ALL_SAMPLES = (PAIRED, PAIRED_2, SINGLE, SINGLE_2, NANOPORE)
 
 # Names in the checkout that are caches, hidden files or output of the tests
-NOT_COPIED = ("__pycache__", ".*", "test_out", "output", "strand_test.??????", "strand_probes.??????")
+NOT_COPIED = ("__pycache__", ".*", "test_out", "output", "strand_test.??????", "strand_probes.??????",
+              "cram_test.??????", "cram_probes.??????")
 
 SHEET = "tests/test_strand/samples_strand.csv"
 
@@ -68,6 +69,14 @@ class Run:
                 self.jobs[rule] = int(count)
         self.total = self.jobs.pop("total", 0)
 
+    def says(self, message):
+        """Tell whether a line of the output ends with the message.
+
+        Snakemake writes a line and its end in two steps. A message that a job writes in between follows the text
+        of Snakemake on the same line. The commands of a failed job, which Snakemake prints, do not end with a message.
+        """
+        return any(line.endswith(message) for line in self.text.splitlines())
+
     def tail(self):
         """Return the end of the output, for the message of a failed check"""
         return f"exit code {self.code}, {self.total} jobs\n" + "\n".join(line[:200] for line in self.text.splitlines()[-25:])
@@ -76,6 +85,9 @@ class Run:
 class WorkflowCopy:
     """A copy of the workflow in a temporary folder. Use it in a with statement."""
 
+    # The folders with the data of the tests that the copy holds
+    TEST_FOLDERS = (os.path.join("tests", "test_strand"),)
+
     def __init__(self):
         self.root = tempfile.mkdtemp(prefix="strand_workflow_")
         self.folder = os.path.join(self.root, "workflow")
@@ -83,7 +95,7 @@ class WorkflowCopy:
         self.clock = self.start
         leave_out = shutil.ignore_patterns(*NOT_COPIED)
         os.makedirs(self.folder)
-        for name in ("Snakefile", "config.yaml", "rules", "envs", os.path.join("tests", "test_strand")):
+        for name in ("Snakefile", "config.yaml", "rules", "envs", *self.TEST_FOLDERS):
             source, target = os.path.join(REPOSITORY, name), os.path.join(self.folder, name)
             if os.path.isdir(source):
                 shutil.copytree(source, target, ignore=leave_out)
@@ -152,11 +164,12 @@ class WorkflowCopy:
 
     def snakemake(self, *options, sheet=SHEET, selected=None, strand_check=False, strandedness=0,
                   results="results", processing="processing", cleanup=False, hook=None,
-                  stdin=subprocess.DEVNULL, timeout=300):
+                  stdin=subprocess.DEVNULL, timeout=300, more_config=None):
         """Start Snakemake in the copy and return the Run. The options come before --config.
 
         hook is (text, commands): the shell of each job whose commands hold the text first runs
         these bash commands. The tests use it to change files at that moment or to kill a job.
+        more_config holds settings that this function does not name, or other values for its settings.
         """
         config = {
             "processing_dir": processing, "results_dir": results, "benchmark_dir": "benchmarks",
@@ -169,6 +182,7 @@ class WorkflowCopy:
             config[f"cores_{step}"] = 1
         if selected is not None:
             config["selected_samples"] = selected
+        config.update(more_config or {})
         command = ["snakemake", "--cores", "2", *options, "--config", *(f"{key}={value}" for key, value in config.items())]
         environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
         if hook:
@@ -292,14 +306,31 @@ def kill_before(command):
     )
 
 
+def take_part(tests, part):
+    """Return the tests of one part, for example every fourth test from the second one on for the part 2/4.
+
+    The parts 1/4 to 4/4 together hold each test once. Without a part the result is all tests.
+    """
+    if not part:
+        return tests
+    match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", part)
+    if not match or int(match[1]) > int(match[2]):
+        sys.exit(f"Cannot read TEST_PART set to {part!r}. Write the number of the part and the number of parts, for example 2/4.")
+    return tests[int(match[1]) - 1::int(match[2])]
+
+
 def run_tests(namespace, subject, at_a_time=4):
     """Run the functions of the namespace whose names start with test_ and end with exit code 0 or 1.
 
     The script prints one line per function. Names on the command line run only those functions.
+    TEST_PART, for example 2/4, runs only that part of them. GitHub runs the parts at the same time.
     """
     tests = [(name, function) for name, function in namespace.items() if name.startswith("test_") and callable(function)]
     if len(sys.argv) > 1:
         tests = [(name, function) for name, function in tests if name in sys.argv[1:]]
+    found = len(tests)
+    # The scripts that a check starts must run whole, so they do not get the variable.
+    tests = take_part(tests, os.environ.pop("TEST_PART", None))
 
     def run_one(test):
         name, function = test
@@ -316,4 +347,4 @@ def run_tests(namespace, subject, at_a_time=4):
             failed += line.startswith("FAIL")
             print(line, flush=True)
     print(f"{len(tests) - failed} checks passed, {failed} failed ({subject})")
-    sys.exit(1 if failed or not tests else 0)
+    sys.exit(1 if failed or not found else 0)
