@@ -56,12 +56,20 @@ def read_option(table_path, option, known_values):
     write it: the options, then -o with the table, then the alignments. Any other first line, and a
     value that is not one of known_values, gives a ValueError.
     """
+    options = read_table_options(table_path)
+    if options.get(option, "0") not in known_values:
+        raise ValueError(f"The first line of {table_path} does not hold a whole featureCounts command.")
+    return int(options.get(option, "0"))
+
+
+def read_table_options(table_path):
+    """Return {option: value} of the featureCounts command in the first line of a count table"""
     with open(table_path, encoding="utf-8", errors="replace", newline="\n") as handle:
         line = FIRST_LINE.fullmatch(handle.readline())
     options = parse_options(re.findall(r'"([^"]+)"', line.group(1))) if line else None
-    if options is None or options.get(option, "0") not in known_values:
+    if options is None:
         raise ValueError(f"The first line of {table_path} does not hold a whole featureCounts command.")
-    return int(options.get(option, "0"))
+    return options
 
 
 def parse_options(arguments):

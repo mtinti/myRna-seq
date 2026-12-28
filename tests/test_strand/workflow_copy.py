@@ -44,8 +44,26 @@ def read_type(sample):
     return "nanopore" if "NANOPORE" in sample else "paired" if "PAIRED" in sample else "single"
 
 
-def count_table(strandedness, text="new", quality=2):
-    """Return a placeholder count table with the first line that featureCounts writes.
+def read_gene_columns(annotation=os.path.join("tests", "test_strand", "genome", "strand_annotation.gtf")):
+    """Return the first six columns that featureCounts writes for the CDS features of a GTF file with one CDS per gene"""
+    rows = []
+    with open(os.path.join(REPOSITORY, annotation)) as handle:
+        for line in handle:
+            columns = line.rstrip("\n").split("\t")
+            if len(columns) == 9 and columns[2] == "CDS":
+                gene = re.search(r'gene_id "([^"]+)"', columns[8]).group(1)
+                start, end = columns[3:5]
+                rows.append("\t".join([gene, columns[0], start, end, columns[6], str(int(end) - int(start) + 1)]))
+    return rows
+
+
+GENE_COLUMNS = read_gene_columns()
+
+
+def count_table(strandedness, text="new", quality=2, gene_columns=GENE_COLUMNS):
+    """Return a placeholder count table with the first line that featureCounts writes and the genes of the strand test.
+
+    The text stands in the name of the last column, so tables with other texts differ.
 
     quality is the threshold after -Q. The rules write -Q only for the table of unique reads. The placeholder
     of the other table has it too, and the workflow does not read it there.
@@ -54,7 +72,7 @@ def count_table(strandedness, text="new", quality=2):
     return (
         '# Program:featureCounts v2.1.1; Command:"featureCounts" "-p" "-B" "-C" "-M" "-O" "--countReadPairs" '
         f'{option}"-T" "2" "-t" "CDS" "-g" "gene_id" "-Q" "{quality}" "-a" "genes.gtf" "-o" "counts.txt" "reads.bam" \n'
-        f"Geneid\tChr\tStart\tEnd\tStrand\tLength\treads.bam\n{text}\tchr\t1\t9\t+\t9\t1\n"
+        f"Geneid\tChr\tStart\tEnd\tStrand\tLength\t{text}.bam\n" + "".join(f"{columns}\t1\n" for columns in gene_columns)
     )
 
 
@@ -168,12 +186,13 @@ class WorkflowCopy:
 
     def snakemake(self, *options, sheet=SHEET, selected=None, strand_check=False, strandedness=0,
                   results="results", processing="processing", cleanup=False, hook=None,
-                  stdin=subprocess.DEVNULL, timeout=300, more_config=None):
+                  stdin=subprocess.DEVNULL, timeout=300, more_config=None, programs=None):
         """Start Snakemake in the copy and return the Run. The options come before --config.
 
         hook is (text, commands): the shell of each job whose commands hold the text first runs
         these bash commands. The tests use it to change files at that moment or to kill a job.
         more_config holds settings that this function does not name, or other values for its settings.
+        programs is a folder whose programs take the place of installed ones.
         """
         config = {
             "processing_dir": processing, "results_dir": results, "benchmark_dir": "benchmarks",
@@ -189,6 +208,8 @@ class WorkflowCopy:
         config.update(more_config or {})
         command = ["snakemake", "--cores", "2", *options, "--config", *(f"{key}={value}" for key, value in config.items())]
         environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        if programs:
+            environment["PATH"] = programs + os.pathsep + environment["PATH"]
         if hook:
             # bash reads the file in BASH_ENV before it runs the commands of a job.
             hook_file = os.path.join(self.root, "hook.sh")
