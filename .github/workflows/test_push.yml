@@ -1,6 +1,7 @@
 name: Main Branch - Push
 
 # This workflow ONLY runs when pushing to main branch
+# It is light on purpose: dry runs and quick checks. The full tests run on pull requests (test-PR.yml).
 on:
   push:
     branches: ["main"]
@@ -60,22 +61,6 @@ jobs:
 
           echo "Checking the strand settings..."
           python tests/test_strand/test_strand_settings.py
-
-          echo "Checking that a selection with part of a merged group is refused..."
-          python tests/test_strand/test_partial_selection.py
-
-          echo "Checking that the workflow stops on processing files of other samples or settings..."
-          python tests/test_strand/test_kept_processing.py
-
-          echo "Checking that strand_check completes the results of earlier runs..."
-          python tests/test_strand/test_strand_resume.py
-          python tests/test_strand/test_strand_copy.py
-
-          echo "Checking that the test scripts remove only what they made..."
-          python tests/test_strand/test_output_folders.py
-
-          echo "Checking that a failed test ends its step of the GitHub workflows with an error..."
-          python tests/test_strand/test_workflow_steps.py
 
           echo "Running dry-run of the strand test..."
           snakemake --cores 4 --use-conda --dry-run --config \

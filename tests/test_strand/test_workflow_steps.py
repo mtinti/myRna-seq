@@ -110,14 +110,15 @@ def test_the_parts_of_a_script_together_run_each_check_once():
             raise AssertionError(f"TEST_PART {wrong!r} was accepted.")
 
 
-def test_both_workflows_run_every_test_script_that_needs_no_pipeline_tools():
+def test_the_pull_request_workflow_runs_every_strand_script_that_needs_no_pipeline_tools():
     folder = os.path.join(REPOSITORY, "tests", "test_strand")
     scripts = [name for name in sorted(os.listdir(folder)) if name.startswith("test_") and name.endswith(".py")]
-    # run_strand_test.sh runs these two. The push workflow does not run that script, so it calls the first one itself.
-    for workflow, elsewhere in (("test-PR.yml", ("test_strand_settings.py", "test_strand_tools.py")), ("test_push.yml", ("test_strand_tools.py",))):
-        commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith(workflow))
-        missing = [name for name in scripts if name not in elsewhere and f"python tests/test_strand/{name}" not in commands]
-        assert not missing, f"{workflow} does not run {missing}."
+    commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith("test-PR.yml"))
+    # run_strand_test.sh runs these two.
+    missing = [name for name in scripts if name not in ("test_strand_settings.py", "test_strand_tools.py")
+               and f"python tests/test_strand/{name}" not in commands]
+    assert not missing, f"test-PR.yml does not run {missing}."
+    assert "bash tests/test_strand/run_strand_test.sh" in commands, "test-PR.yml does not run the strand test."
 
 
 def test_the_pull_request_workflow_runs_every_cram_script_that_needs_no_pipeline_tools():

@@ -54,7 +54,8 @@ table of unique reads holds the same counts as the table of all reads.
 
 These scripts need Snakemake but none of the pipeline tools. They start the workflow in
 temporary copies, with placeholder files in the place of real results. The last two start
-no workflow. Both GitHub workflows run all of them.
+no workflow. The GitHub workflow for
+pull requests runs all of them.
 
 ```bash
 python tests/test_strand/test_partial_selection.py
