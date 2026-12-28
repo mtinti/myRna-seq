@@ -1,23 +1,16 @@
 == workflow probe changed_cram_with_the_old_report on CRAM_PAIRED
 exit code of snakemake: 1
 lines of the output of snakemake that hold ERROR or the failed checks:
-ERROR: The CRAM file tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/cram/CRAM_PAIRED.cram does not have the md5 sum of the checked file (9efb7c85879a9267de1f8190aec56962). It was not copied. Nothing was removed.
+ERROR: The CRAM file of CRAM_PAIRED did not pass its checks. The BAM file was not removed. To write the CRAM file again, remove the folder ../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/cram and start the workflow again.
+The CRAM file ../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/cram/CRAM_PAIRED.cram failed its checks: alignments. The BAM file ../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam is kept. See ../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/cram/cram_check.failed.tsv.
 BAM files of CRAM_PAIRED before the run:
-tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
-tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
-tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+../workflow/changed_cram_with_the_old_report/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.bam
 BAM files of CRAM_PAIRED after the run:
-tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
-tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
-tests/test_cram/test_out/probes/workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.bam
+../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.picard.bam
+../workflow/changed_cram_with_the_old_report/processing/merged/CRAM_PAIRED/CRAM_PAIRED.bam
+../workflow/changed_cram_with_the_old_report/processing/CRAM_PAIRED/CRAM_PAIRED.bam
 results of CRAM_PAIRED after the run:
-CRAM_PAIRED_all.bw
-CRAM_PAIRED_counts_paired_all.txt
-CRAM_PAIRED_counts_paired_unique.txt
-CRAM_PAIRED_rpkm_paired_all.txt
-CRAM_PAIRED_rpkm_paired_unique.txt
-CRAM_PAIRED_unique.bw
-logs
-merged_benchmarks.txt
-qc
+(no folder)
 verdict: as expected

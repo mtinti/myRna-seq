@@ -1,23 +1,16 @@
 == workflow probe empty_md5_file on CRAM_SINGLE
 exit code of snakemake: 1
 lines of the output of snakemake that hold ERROR or the failed checks:
-ERROR: The CRAM file tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/cram/CRAM_SINGLE.cram does not have the md5 sum of the checked file (). It was not copied. Nothing was removed.
+ERROR: Cannot copy the CRAM file of CRAM_SINGLE. ../workflow/empty_md5_file/processing/CRAM_SINGLE/cram/CRAM_SINGLE.cram.md5 does not hold one md5 sum each of the CRAM file, of its index and of cram_samples.txt. Move the folder ../workflow/empty_md5_file/processing/CRAM_SINGLE/cram aside and run the workflow again. No new result was copied. The results of an earlier run stay in ../workflow/empty_md5_file/results/CRAM_SINGLE, except for copy_complete.txt and cram_check.tsv. Snakemake removed them before the copy started. The next run with the same settings writes them again.
 BAM files of CRAM_SINGLE before the run:
-tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.picard.bam
-tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/merged/CRAM_SINGLE/CRAM_SINGLE.bam
-tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.bam
+../workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.picard.bam
+../workflow/empty_md5_file/processing/merged/CRAM_SINGLE/CRAM_SINGLE.bam
+../workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.bam
 BAM files of CRAM_SINGLE after the run:
-tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.picard.bam
-tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/merged/CRAM_SINGLE/CRAM_SINGLE.bam
-tests/test_cram/test_out/probes/workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.bam
+../workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.picard.bam
+../workflow/empty_md5_file/processing/merged/CRAM_SINGLE/CRAM_SINGLE.bam
+../workflow/empty_md5_file/processing/CRAM_SINGLE/CRAM_SINGLE.bam
 results of CRAM_SINGLE after the run:
-CRAM_SINGLE_all.bw
-CRAM_SINGLE_counts_single_all.txt
-CRAM_SINGLE_counts_single_unique.txt
-CRAM_SINGLE_rpkm_single_all.txt
-CRAM_SINGLE_rpkm_single_unique.txt
-CRAM_SINGLE_unique.bw
 logs
-merged_benchmarks.txt
 qc
 verdict: as expected

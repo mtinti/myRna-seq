@@ -4,8 +4,8 @@ file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, unchanged. Exit code 0
 check	result	detail
@@ -13,236 +13,236 @@ file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, truncated. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/truncated/CRAM_NANOPORE.cram failed its checks: file_end, index, read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/truncated/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/truncated/CRAM_NANOPORE.cram failed its checks: file_end, index, read_count, read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/truncated/cram_check.failed.tsv.
 check	result	detail
-file_end	fail	samtools quickcheck refuses the file. tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/truncated/CRAM_NANOPORE.cram was missing EOF block when one should be present. 
-index	fail	samtools index cannot make an index of the CRAM. samtools index: failed to create index for "tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/truncated/CRAM_NANOPORE.cram": No such file or directory 
+file_end	fail	samtools quickcheck refuses the file. ../checks/CRAM_NANOPORE/truncated/CRAM_NANOPORE.cram was missing EOF block when one should be present.
+index	fail	samtools index cannot make an index of the CRAM. samtools index: failed to create index for "../checks/CRAM_NANOPORE/truncated/CRAM_NANOPORE.cram": Numerical result out of range
 read_count	fail	records: CRAM not readable, BAM 145. Reads: CRAM not readable, FASTQ 130
-read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [not readable ([checksum] Failed to process data )]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [not readable ([checksum] Failed to process data )]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM not readable (samtools view: error reading file "tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/truncated/CRAM_NANOPORE.cram" )
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [not readable (error lines of samtools)]
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [not readable (error lines of samtools)]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM not readable (error lines of samtools)
 
 == CRAM_NANOPORE, read_removed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/read_removed/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/read_removed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/read_removed/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/read_removed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	fail	records: CRAM 144, BAM 145. Reads: CRAM 129, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [129 62aaa6d5 560a0449 8c212e5]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [144 757d3899 6e91bfe2 a703699 43946817 223bc8a6 6f368aac 1120f591 313547ca]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM cd4c77591840fdda2caa7cf56f58bd26
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [144 757d3899 6e91bfe2 a703699 43946817 223bc8a6 6f368aac 7e645dfc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM cd4c77591840fdda2caa7cf56f58bd26. Records that differ in these fields, compared one by one in file order: 145. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [chr1_forward_24 0 cram_chr1 308 60 300M * 0 0]
 
 == CRAM_NANOPORE, unplaced_read_removed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/unplaced_read_removed/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/unplaced_read_removed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/unplaced_read_removed/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/unplaced_read_removed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	fail	records: CRAM 144, BAM 145. Reads: CRAM 129, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [129 7212f88c 2fd23d72 524c3305]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [144 44beece1 3a02419e 12f586f9 41091cc 242d8ca3 21dad852 6d61369a 656d7401]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 911de871dbb55938fc9bac1eac23a7ca
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [144 44beece1 3a02419e 12f586f9 41091cc 242d8ca3 21dad852 6f6be288]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 911de871dbb55938fc9bac1eac23a7ca. Records that differ in these fields, compared one by one in file order: 8. The first is record 138: BAM [foreign_4 4 * 0 0 * * 0 0], CRAM [foreign_2 4 * 0 0 * * 0 0]
 
 == CRAM_NANOPORE, unplaced_reads_removed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/unplaced_reads_removed/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/unplaced_reads_removed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/unplaced_reads_removed/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/unplaced_reads_removed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	fail	records: CRAM 137, BAM 145. Reads: CRAM 122, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [122 31989e27 78c3b837 5eb77b02]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [137 3df24635 76a719ac 5f0f8ef4 335c459b 5d2a8dce 707d00b4 696bff1 13b7fd79]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 6e7973c7c17d1b5813a6e6090ac944f9
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [137 3df24635 76a719ac 5f0f8ef4 335c459b 5d2a8dce 707d00b4 2b2cf29f]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 6e7973c7c17d1b5813a6e6090ac944f9. Records that differ in these fields, compared one by one in file order: 8. The first is record 138: BAM [foreign_4 4 * 0 0 * * 0 0], CRAM [no record]
 
 == CRAM_NANOPORE, base_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/base_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/base_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/base_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/base_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 28a953f4 6e869984 11699178]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 10ddcad8 4318ae7c 677e0893 6ce12daa f7d08f3 52126830 4fda6f9a 4a87cf42]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 10ddcad8 4318ae7c 677e0893 6ce12daa f7d08f3 52126830 3572d6fa]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, quality_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/quality_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/quality_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/quality_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/quality_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 4bcb404a]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 4f1a7334 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 4f1a7334 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, name_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/name_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/name_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/name_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/name_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 4db23675 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 36e8b112 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 20234caf]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 65c244388c7f034bdf57e0aa5f0ef2da
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 36e8b112 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 1cfec66b]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 65c244388c7f034bdf57e0aa5f0ef2da. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1x 0 cram_chr1 236 60 200M100S * 0 0]
 
 == CRAM_NANOPORE, strand_flag_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/strand_flag_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/strand_flag_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/strand_flag_changed/CRAM_NANOPORE.cram failed its checks: read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/strand_flag_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 c53fa88 7814e070 13322393]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 1ca29481 228285ae 62b57ca8 39301699 4d660096 10336747 6d646dac 190a2291]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM b4e9c3edfef5707a13f9dc310d5a5e8c
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 1ca29481 228285ae 62b57ca8 39301699 4d660096 10336747 7ade92f3]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM b4e9c3edfef5707a13f9dc310d5a5e8c. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1 16 cram_chr1 236 60 200M100S * 0 0]
 
 == CRAM_NANOPORE, other_reference. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/other_reference/CRAM_NANOPORE.cram failed its checks: read_content, reference, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/other_reference/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/other_reference/CRAM_NANOPORE.cram failed its checks: read_content, reference, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/other_reference/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
-read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [not readable ([E::cram_decode_slice] [E::cram_decode_slice] MD5 checksum reference mismatch at cram_chr2:39-2948MD5 checksum reference mismatch at cram_chr1:236-3482 [E::cram_decode_slice] CRAM  : b1abf5eef087adb0b2b205c5ce0e93ba [E::cram_decode_slice] Ref   : 690019cfcc90b27a218b6aeb477fe9b5  [E::cram_decode_sli)]
-reference	fail	the CRAM header names 2 sequences, /work/myRna-seq/tests/test_cram/genome/cram_genome.fa holds 2. 4 lines of name, length and md5 sum differ
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [not readable ([E::cram_decode_slice] [E::cram_decode_slice] MD5 checksum reference mismatch at cram_chr2:39-2948MD5 checksum reference mismatch at cram_chr1:236-3482 [E::cram_decode_slice] CRAM  : b1abf5eef087adb0b2b205c5ce0e93ba [E::cram_decode_slice] Ref   : 690019cfcc90b27a218b6aeb477fe9b5  [E::cram_decode_sli)]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM not readable ([E::cram_decode_slice] [E::cram_decode_slice] MD5 checksum reference mismatch at cram_chr2:39-2948MD5 checksum reference mismatch at cram_chr1:236-3482 [E::cram_decode_slice] CRAM  : b1abf5eef087adb0b2b205c5ce0e93ba  [E::cram_decode_slice] CRAM  : 222aa5a2675a4382f5b7c3bbb6478526 [E::cram_decode_sli)
+read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [not readable (error lines of samtools)]
+reference	fail	the CRAM header names 2 sequences with bases, tests/test_cram/genome/cram_genome.fa holds 2. Only in the CRAM header: cram_chr1 (length 5000, md5 sum c5270f59d7fa00b8a733f82dd70aaf46), cram_chr2 (length 3000, md5 sum 970b5df2cda5654c132ef20fb7cbe20a). Only in the FASTA file: cram_chr1 (length 5000, md5 sum 0d76c50fa0aa8e7568ac55bcc9acd876), cram_chr2 (length 3000, md5 sum 296f60e5c86637654e7e40579511ee8a)
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [not readable (error lines of samtools)]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM not readable (error lines of samtools)
 
 == CRAM_NANOPORE, alignment_moved. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/alignment_moved/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/alignment_moved/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/alignment_moved/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/alignment_moved/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 202491ec 430a15e 11422ab 3f575c5]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM dcb2a0e72aeda12aabca31fc1d1f6bf6
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 202491ec 430a15e 2d05524e]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM dcb2a0e72aeda12aabca31fc1d1f6bf6. Records that differ in these fields, compared one by one in file order: 1. The first is record 137: BAM [chr2_reverse_4 16 cram_chr2 2649 60 300M * 0 0], CRAM [chr2_reverse_4 16 cram_chr2 2650 60 300M * 0 0]
 
 == CRAM_NANOPORE, cigar_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/cigar_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/cigar_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/cigar_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/cigar_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 666cf13d 758dbd7 11422ab 7ede9bbe]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM f95420c05bf1cfc4c4c6e1253bde9874
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 666cf13d 758dbd7 66875c51]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM f95420c05bf1cfc4c4c6e1253bde9874. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1 0 cram_chr1 237 60 1S199M100S * 0 0]
 
 == CRAM_NANOPORE, mapping_quality_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/mapping_quality_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/mapping_quality_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/mapping_quality_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/mapping_quality_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 45752425 11422ab 5346c2c4]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 0d93db2c876b131fe6034ac59a670843
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 45752425 2118d17]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 0d93db2c876b131fe6034ac59a670843. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1 0 cram_chr1 236 59 200M100S * 0 0]
 
 == CRAM_NANOPORE, duplicate_flag_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/duplicate_flag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/duplicate_flag_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/duplicate_flag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/duplicate_flag_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 72bb7da2fd5eab50c8fd4ce7f4a6ffba
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 72bb7da2fd5eab50c8fd4ce7f4a6ffba. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1 1024 cram_chr1 236 60 200M100S * 0 0]
 
 == CRAM_NANOPORE, quality_fail_flag_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/quality_fail_flag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/quality_fail_flag_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/quality_fail_flag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/quality_fail_flag_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 56e85ce0ea7a8529d743841fd35f88a5
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 56e85ce0ea7a8529d743841fd35f88a5. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1 512 cram_chr1 236 60 200M100S * 0 0]
 
 == CRAM_NANOPORE, read_made_secondary. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/read_made_secondary/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/read_made_secondary/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/read_made_secondary/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/read_made_secondary/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	fail	records: CRAM 145, BAM 145. Reads: CRAM 129, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [129 62aaa6d5 560a0449 8c212e5]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM bba08d232655b90daf38f75afd44762a
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM bba08d232655b90daf38f75afd44762a. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1 256 cram_chr1 236 60 200M100S * 0 0]
 
 == CRAM_NANOPORE, read_made_supplementary. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/read_made_supplementary/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/read_made_supplementary/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/read_made_supplementary/CRAM_NANOPORE.cram failed its checks: read_count, read_content, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/read_made_supplementary/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	fail	records: CRAM 145, BAM 145. Reads: CRAM 129, FASTQ 130
 read_content	fail	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [129 62aaa6d5 560a0449 8c212e5]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM cbbc5ec3dd55ef4938adc125ad4c8ecc
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM cbbc5ec3dd55ef4938adc125ad4c8ecc. Records that differ in these fields, compared one by one in file order: 1. The first is record 1: BAM [half_foreign_1 0 cram_chr1 236 60 200M100S * 0 0], CRAM [half_foreign_1 2048 cram_chr1 236 60 200M100S * 0 0]
 
 == CRAM_NANOPORE, tag_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/tag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/tag_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/tag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/tag_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 3e1af973 30ffacc6 430a15e 11422ab 563b319b]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 3e1af973 30ffacc6 430a15e 74458c75]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, text_tag_changed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/text_tag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/text_tag_changed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/text_tag_changed/CRAM_NANOPORE.cram failed its checks: alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/text_tag_changed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 6929d35 30ffacc6 430a15e 11422ab 3e77b8e8]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 6929d35 30ffacc6 430a15e 7cba09f1]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, missing_index. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/missing_index/CRAM_NANOPORE.cram failed its checks: index. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/missing_index/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/missing_index/CRAM_NANOPORE.cram failed its checks: index. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/missing_index/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
-index	fail	the index tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/missing_index/CRAM_NANOPORE.cram.crai is missing or empty
+index	fail	the index ../checks/CRAM_NANOPORE/missing_index/CRAM_NANOPORE.cram.crai is missing or empty
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+index	fail	the index changed while the CRAM file was checked, or it has no md5 sum (before '', after '')
 
 == CRAM_NANOPORE, index_of_another_file. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/index_of_another_file/CRAM_NANOPORE.cram failed its checks: index. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/index_of_another_file/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/index_of_another_file/CRAM_NANOPORE.cram failed its checks: index. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/index_of_another_file/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
-index	fail	the index tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/index_of_another_file/CRAM_NANOPORE.cram.crai does not have the content of a new index of the CRAM
+index	fail	the index ../checks/CRAM_NANOPORE/index_of_another_file/CRAM_NANOPORE.cram.crai does not have the content of a new index of the CRAM
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, stale_index. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/stale_index/CRAM_NANOPORE.cram failed its checks: index. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/stale_index/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/stale_index/CRAM_NANOPORE.cram failed its checks: index. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/stale_index/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
-index	fail	the index tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/stale_index/CRAM_NANOPORE.cram.crai does not have the content of a new index of the CRAM
+index	fail	the index ../checks/CRAM_NANOPORE/stale_index/CRAM_NANOPORE.cram.crai does not have the content of a new index of the CRAM
 read_count	pass	records: CRAM 145, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	pass	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM 01a24a4c00721955752f7acd2cfd16a4
 
 == CRAM_NANOPORE, secondary_removed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/secondary_removed/CRAM_NANOPORE.cram failed its checks: read_count, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/secondary_removed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/secondary_removed/CRAM_NANOPORE.cram failed its checks: read_count, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/secondary_removed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	fail	records: CRAM 144, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [144 60fae5f2 3abb034a 7d218e55 2d3302bf 738ebf87 7416c837 6086458e 5d40ce7b]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM bae7cded16dba9a324cba3ee31323ab0
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [144 60fae5f2 3abb034a 7d218e55 2d3302bf 738ebf87 7416c837 bb05e34]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM bae7cded16dba9a324cba3ee31323ab0. Records that differ in these fields, compared one by one in file order: 63. The first is record 83: BAM [repeat_6 256 cram_chr1 3021 0 300M * 0 0], CRAM [repeat_4 256 cram_chr1 3066 0 300M * 0 0]
 
 == CRAM_NANOPORE, supplementary_removed. Exit code 1
-The CRAM file tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/supplementary_removed/CRAM_NANOPORE.cram failed its checks: read_count, alignments. The BAM file tests/test_cram/test_out/probes/base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See tests/test_cram/test_out/probes/checks/CRAM_NANOPORE/supplementary_removed/cram_check.failed.tsv.
+The CRAM file ../checks/CRAM_NANOPORE/supplementary_removed/CRAM_NANOPORE.cram failed its checks: read_count, alignments. The BAM file ../base/processing/merged/CRAM_NANOPORE/CRAM_NANOPORE.bam is kept. See ../checks/CRAM_NANOPORE/supplementary_removed/cram_check.failed.tsv.
 check	result	detail
 file_end	pass	the CRAM has its header and its end-of-file marker
 index	pass	the index has the content of a new index of the CRAM. Records on cram_chr2, read through the index: CRAM 45, BAM 45
 read_count	fail	records: CRAM 144, BAM 145. Reads: CRAM 130, FASTQ 130
 read_content	pass	count and sums over flag and bases, name, qualities. FASTQ [130 659d3501 248346e5 55841075], CRAM [130 659d3501 248346e5 55841075]
-reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in /work/myRna-seq/tests/test_cram/genome/cram_genome.fa tests/test_cram/test_out/probes/base/processing/reference/cram_genome.fa
-alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, mate, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 11422ab 752c7bc], CRAM [144 5b98db27 18613884 66499927 7bd8b760 186cb1dd 2143f9ed 735db824 50e09ac]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM fd7f27db24885a5768f8291048f1c151
-
+reference	pass	the 2 sequences of the CRAM header have the name, the length and the md5 sum of the sequences in tests/test_cram/genome/cram_genome.fa ../base/processing/reference/cram_genome.fa
+alignments	fail	count and sums over flag and bases, name, qualities, tags, place, mapping quality and CIGAR, all. BAM [145 5c14ff41 61a0bff9 3a8bb8ba 1f71c3e4 30ffacc6 430a15e 3f88bf01], CRAM [144 5b98db27 18613884 66499927 7bd8b760 186cb1dd 2143f9ed 3c448481]. md5 sum of the first nine fields of all records in file order: BAM 01a24a4c00721955752f7acd2cfd16a4, CRAM fd7f27db24885a5768f8291048f1c151. Records that differ in these fields, compared one by one in file order: 107. The first is record 39: BAM [chimeric_2 2048 cram_chr1 1200 60 300M300H * 0 0], CRAM [chr1_reverse_6 16 cram_chr1 1216 60 300M * 0 0]
