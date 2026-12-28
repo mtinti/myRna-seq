@@ -26,6 +26,11 @@ from sample_utils import (
     describe_kept_counts,
     find_finished_counts_of_another_strandedness,
     describe_finished_counts,
+    get_min_mapping_quality,
+    find_counts_of_another_quality,
+    describe_counts_of_another_quality,
+    describe_results_of_other_options,
+    describe_results_of_another_quality,
     get_strand_table_names,
     find_broken_strand_folders,
     describe_broken_strand_folders,
@@ -47,6 +52,12 @@ from sample_utils import (
     get_sample_lines,
     shorten_path,
     describe_finished_groups_of_other_samples
+)
+from bowtie2_options import (
+    validate_bowtie2_options,
+    find_kept_alignments_of_other_options,
+    describe_kept_alignments,
+    find_results_of_other_options
 )
 
 # Import configuration
@@ -134,6 +145,14 @@ except ValueError as e:
     print(e)
     sys.exit(1)  # Exit with an error code
 
+# Validate bowtie2_options. The value becomes a part of shell commands, so no rule reads it before this check.
+# A config file without the key keeps working: bowtie2 aligns with --very-sensitive-local.
+try:
+    validate_bowtie2_options(config)
+except ValueError as e:
+    print(e)
+    sys.exit(1)  # Exit with an error code
+
 # Helper function to get results path (needed for is_sample_completed before including common.smk)
 def get_results_path(*args):
     """Get a path within the results directory specified in config"""
@@ -178,11 +197,31 @@ def stop_on_results_of_more_samples(run_tags, asked_by_name=False):
     if results:
         stop_workflow(describe_results_with_samples_not_listed(config, results, asked_by_name))
 
+def stop_on_results_of_other_options(run_tags):
+    """Stop when the results of a run tag come from an alignment with other bowtie2_options than this run asks for.
+
+    The start and check_results_to_replace call this function, as they call stop_on_kept_files. The start also
+    gives it the finished run tags. The workflow skips those, so the results would mix alignments of both kinds.
+    """
+    results = find_results_of_other_options(config, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES)
+    if results:
+        stop_workflow(describe_results_of_other_options(config, results, list(RUN_TAG_SAMPLES), SAMPLES_DF, RUN_TAG_SAMPLES))
+
+def stop_on_results_of_another_quality(run_tags):
+    """Stop when the unique counts in the results of a run tag were made with another min_mapping_quality than this run asks for.
+
+    The start gives it the finished run tags too. The workflow skips those, so one set of results would mix two thresholds.
+    """
+    counts = find_counts_of_another_quality(config, config["results_dir"], run_tags, SAMPLES_DF, RUN_TAG_SAMPLES)
+    if counts:
+        stop_workflow(describe_results_of_another_quality(config, counts, list(RUN_TAG_SAMPLES), SAMPLES_DF, RUN_TAG_SAMPLES))
+
 def stop_on_kept_files(run_tags):
     """Stop when files of an earlier run in the processing folder do not fit the run tags.
 
     Without usable records Snakemake would copy these files as they are, and the sample marker would
-    name other samples or another strandedness. The start calls this function for the run tags to
+    name other samples, another strandedness or other options of bowtie2, or the unique counts would have
+    another threshold than the settings say. The start calls this function for the run tags to
     process. check_results_to_replace in results.smk calls it for a run tag that the user asks for by name.
     """
     kept_merges = find_kept_merges_of_other_samples(config, run_tags, RUN_TAG_SAMPLES)
@@ -191,6 +230,13 @@ def stop_on_kept_files(run_tags):
     kept_counts = find_kept_counts_of_another_strandedness(config, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES)
     if kept_counts:
         stop_workflow(describe_kept_counts(config, kept_counts))
+    kept_alignments = find_kept_alignments_of_other_options(config, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES)
+    if kept_alignments:
+        stop_workflow(describe_kept_alignments(config, kept_alignments))
+    kept_quality = find_counts_of_another_quality(config, config["processing_dir"], run_tags, SAMPLES_DF, RUN_TAG_SAMPLES)
+    if kept_quality:
+        stop_workflow(describe_kept_counts(config, describe_counts_of_another_quality(kept_quality),
+                                           f"min_mapping_quality {get_min_mapping_quality(config)}"))
 
 # The checks of the samples and of earlier files run only in the main process. Snakemake reads this
 # file again in the process of some jobs, while other jobs replace the files that the checks read.
@@ -246,6 +292,8 @@ if workflow.is_main_process:
     if finished_counts:
         stop_workflow(describe_finished_counts(
             config, finished_counts, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES))
+    stop_on_results_of_other_options(list(RUN_TAG_SAMPLES))
+    stop_on_results_of_another_quality(list(RUN_TAG_SAMPLES))
     stop_on_kept_files(EFFECTIVE_SAMPLES_TO_PROCESS)
     # Snakemake sees that a strand summary exists and would not make the files next to it again.
     if config["strand_check"]:

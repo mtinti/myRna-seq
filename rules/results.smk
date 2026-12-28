@@ -52,6 +52,7 @@ def check_results_to_replace(wildcards):
                 config, finished_counts, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES, asked_by_name=True))
         if wildcards.run_tag not in RUN_TAG_SAMPLES:
             stop_workflow(describe_unknown_run_tag(config, wildcards.run_tag))
+        stop_on_results_of_other_options([wildcards.run_tag])
         stop_on_cram_files_to_keep([wildcards.run_tag], asked_by_name=True)
         stop_on_results_of_more_samples([wildcards.run_tag], asked_by_name=True)
         stop_on_kept_files([wildcards.run_tag])
@@ -128,6 +129,9 @@ rule copy_results:
         count_kind = lambda wildcards: get_count_kind(wildcards.run_tag),
         # Script that reads the strandedness of the count tables
         count_test = os.path.join(workflow.basedir, "rules", "count_strandedness.py"),
+        # The options of bowtie2 for this run tag, empty for nanopore reads, and the script that reads those of the alignment
+        bowtie2_options = lambda wildcards: "" if is_nanopore(wildcards.run_tag) else config["bowtie2_options"],
+        bowtie2_test = os.path.join(workflow.basedir, "rules", "bowtie2_options.py"),
         # The end of each message of a refused copy
         refused_copy_note = lambda wildcards, output: describe_refused_copy(wildcards.run_tag, output),
 
@@ -181,6 +185,17 @@ rule copy_results:
             echo "Run tag group containing samples: {params.original_samples}" >> {log}
         fi
         
+        # Read from the BAM file with which options bowtie2 aligned the reads, before any result is replaced.
+        # The record goes into the log now, because a copy that is stopped leaves no sample marker.
+        bowtie2_record=""
+        if [ -n "{params.bowtie2_options}" ]; then
+            if ! bowtie2_record=$("{sys.executable}" "{params.bowtie2_test}" "{wildcards.run_tag}" "{params.bam_file}" "{params.bowtie2_options}" "{params.refused_copy_note}"); then
+                echo "$bowtie2_record" | tee -a "{log}" >&2
+                exit 1
+            fi
+            echo "$bowtie2_record" >> "{log}"
+        fi
+
         # Test the count tables before any file in the results folder is replaced. The sample marker
         # records the requested strandedness, so the tables must have been made with it.
         "{sys.executable}" "{params.count_test}" "{wildcards.run_tag}" {params.count_kind} {params.strandedness} "{params.proc_dir}" "{params.refused_copy_note}" | tee -a "{log}" >&2
@@ -513,7 +528,10 @@ rule copy_results:
             echo "----------------------------------------" >> {output.complete}
         fi
         
-        # Record how the reads were counted
+        # Record how the reads were aligned and counted
+        if [ -n "$bowtie2_record" ]; then
+            echo "$bowtie2_record" >> {output.complete}
+        fi
         echo "Strandedness used for counting (-s of featureCounts): {params.strandedness}" >> {output.complete}
         echo "----------------------------------------" >> {output.complete}
 
@@ -781,6 +799,7 @@ rule copy_results_all:
         copy_fastq = config.get("copy_fastq", False),
         copy_bam = config.get("copy_bam", False),
         strandedness = config["strandedness"],
+        bowtie2_options = config["bowtie2_options"],
         strand_check = config["strand_check"],
         write_cram = str(config["write_cram"]).lower(),
         cleanup_processing = str(config.get("cleanup_processing", False)).lower(),
@@ -804,6 +823,7 @@ rule copy_results_all:
         echo "- Copy FASTQ files: {params.copy_fastq}" >> {output.project_complete}
         echo "- Copy BAM files: {params.copy_bam}" >> {output.project_complete}
         echo "- Cleanup processing: {params.cleanup_processing}" >> {output.project_complete}
+        echo "- Bowtie2 options: {params.bowtie2_options}" >> {output.project_complete}
         echo "- Strandedness (-s of featureCounts): {params.strandedness}" >> {output.project_complete}
         echo "- Strand check: {params.strand_check}" >> {output.project_complete}
         # The line is written only when a CRAM was written, so the file stays as it was

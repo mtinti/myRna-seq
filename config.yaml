@@ -52,6 +52,13 @@ singularity_image: "/cluster/majf_lab/mtinti/rna_seq.sif"
 coverage_bin_size: 10   # Bin size for bamCoverage
 coverage_normalize: "RPKM"  # Normalization method (RPKM, CPM, BPM, RPGC, None)
 
+# Options of bowtie2 for paired-end and single-end reads. Nanopore reads are aligned with minimap2.
+# The default aligns in local mode. To align and count as Lansink et al. 2026, use
+#   bowtie2_options: "--very-sensitive --no-discordant --phred33"
+#   min_mapping_quality: 10
+# A changed value needs new results and processing folders (see "Bowtie2 Options" in the README)
+bowtie2_options: "--very-sensitive-local"
+
 #this set up the counts and track for the
 #pipline branch with unique reads, 
 #it does not affect the pipline branch

@@ -236,6 +236,20 @@ The script passes its arguments on to Snakemake. It ends with `Strand test: pass
 exit code 0, or with `Strand test: FAILED` and exit code 1. See
 `tests/test_strand/README.md` for the design of the data and the expected counts.
 
+### Bowtie2 options test
+
+A test makes its own reads and checks the `bowtie2_options` setting. Some reads have an end that does
+not match the genome, so they have a place in local mode and none in end-to-end mode. The script
+runs the whole pipeline once in each mode and compares the alignments, the counts and the records:
+
+```bash
+python tests/test_bowtie2_options/test_bowtie2_tools.py --use-conda
+```
+
+The script passes its arguments on to Snakemake and ends with exit code 1 when a check fails. See
+`tests/test_bowtie2_options/README.md` for the design of the reads and the tests that need no
+pipeline tools.
+
 ### CRAM test
 
 A third test dataset checks the `write_cram` setting. It has reads with one place in the
@@ -308,7 +322,7 @@ Each download touches a `.download_complete` file to signal that the FASTQ files
 
 **Illumina data (paired/single):**
 - Tool: bowtie2
-- Options: `--very-sensitive-local`
+- Options: `--very-sensitive-local` (configurable via `bowtie2_options`, see "Bowtie2 Options" below)
 - Read groups: Automatically added for Picard compatibility
 
 **Nanopore data:**
@@ -341,6 +355,9 @@ cores_featurecounts: 8
 cores_fastp: 8
 cores_default: 1
 feature_type: "CDS"
+
+# Alignment of paired-end and single-end reads (see "Bowtie2 Options" below)
+bowtie2_options: "--very-sensitive-local"
 
 # Strand of the library (see "Strand of the Library" below)
 strandedness: 0        # 0 unstranded, 1 read on the strand of the transcript, 2 opposite strand
@@ -382,6 +399,107 @@ max_resources:
   network: 3    # Maximum concurrent FTP downloads
   io: 1000      # Maximum concurrent IO operations
 ```
+
+### Bowtie2 Options
+
+**`bowtie2_options`** holds the options with which bowtie2 aligns paired-end and single-end
+reads. The setting is optional. A config file without it aligns with `--very-sensitive-local`,
+as every earlier version did. Nanopore reads are aligned with minimap2, so the setting has no
+effect on them. The setting replaces the whole default, so `-X 1000` alone aligns end to end. Write
+`--very-sensitive-local -X 1000` to stay in local mode.
+
+bowtie2 has two modes. In local mode it can leave out the ends of a read when they do not match
+the genome (soft clipping). In end-to-end mode every base of the read is part of the alignment.
+Give one mode only: a preset that ends with `-local`, or one that does not.
+
+To align and count as Lansink et al. 2026 (Nature Microbiology, PubMed 41912648):
+
+```yaml
+bowtie2_options: "--very-sensitive --no-discordant --phred33"
+min_mapping_quality: 10
+```
+
+`--no-discordant` has no effect on single-end reads. `min_mapping_quality` applies to the table and
+the track of unique reads, so use `{sample}_counts_*_unique.txt` for these counts.
+
+**Options that you can use.** The names are those of the bowtie2 manual. Write the whole name, and
+each option and its value as separate words, for example `-N 1`.
+
+| Purpose | Options |
+|---------|---------|
+| Presets | `--very-fast`, `--fast`, `--sensitive`, `--very-sensitive`, `--very-fast-local`, `--fast-local`, `--sensitive-local`, `--very-sensitive-local` |
+| Mode | `--end-to-end`, `--local` |
+| Search | `-N`, `-L`, `-i`, `-D`, `-R`, `--n-ceil`, `--dpad`, `--gbar`, `--no-1mm-upfront`, `--nofw`, `--norc` |
+| Scores | `--ma`, `--mp`, `--np`, `--rdg`, `--rfg`, `--score-min`, `--ignore-quals` |
+| Pairs | `-I`, `--minins`, `-X`, `--maxins`, `--fr`, `--rf`, `--ff`, `--no-mixed`, `--no-discordant`, `--dovetail`, `--no-contain`, `--no-overlap` |
+| Other | `-q`, `--phred33`, `--reorder`, `--mm`, `--seed`, `--non-deterministic` |
+
+Any other option or value stops the workflow at the start, before a job runs:
+
+- Options that the workflow sets itself: `-p`, `-x`, `-1`, `-2`, `-U`, `-S`, `--rg`, `--rg-id` and
+  their other names. For the number of threads use `cores_align`.
+- `-k` and `-a`: a read with several places would count more than once, also in the table of unique reads.
+- `--no-unal`, `-s`, `-u`, `-5`, `-3` and `--trim-to`: the BAM file would lack reads or bases, and the
+  CRAM checks fail. `--xeq` fails them too.
+- `--un`, `--al`, `--met-file` and similar: every sample would write to the same files.
+- Options for other read files, such as `-f`, `-b`, `--tab5`, `--interleaved` and `--phred64`: the
+  workflow gives bowtie2 FASTQ files with Phred+33 qualities.
+- Signs with a meaning for a shell, such as quotes, `;` and `$`, and an empty value.
+
+Some options that are fine alone do not fit together, for example `--local` with a `--score-min` for
+end-to-end mode. bowtie2 then ends with an error. Its message is at the end of
+`processing/{sample}/logs/alignment_paired.log` or `alignment_single.log`.
+
+**Where the options are recorded.** The workflow reads them from the header of the BAM file and
+writes them into `copy_complete.txt` of each sample, in the line `Bowtie2 options of the alignment`.
+The value `not known` there means that the header does not tell them. `copy_complete_all.txt`
+lists the setting. The whole command is in the log of the alignment and in the header of the BAM
+file and of the CRAM file:
+
+```bash
+samtools view -H {sample}.cram | grep PN:bowtie2
+```
+
+**Changing the options.** Results and kept processing files of one alignment do not go into a run
+with other options. The workflow stops at the start when the results of a selected sample or
+merged group, or its alignments in the processing folder, were made with other options. The message
+names the files and what you can do: set the old options again, use a new `results_dir` (and a new
+`processing_dir`, when kept processing files of a selected sample do not fit), or move the named folders
+aside. When the results also have another `min_mapping_quality`, the message gives both old values. The
+workflow compares the options as text, so the same options in another order count as other options.
+Results of an earlier version hold no record. They count as aligned with `--very-sensitive-local`.
+So do results and alignments whose record is missing or not readable, as long as you use the default.
+
+**Mapping quality in the two modes.** The same `min_mapping_quality` is a stricter cut in end-to-end
+mode. bowtie2 2.5.4 compares the score of the best place with that of the second best place:
+
+| Read | Local mode | End-to-end mode |
+|------|------------|-----------------|
+| Two equally good places | 0 or 1 | 0 or 1 |
+| The second place is almost as good (the difference is less than a tenth of the score range) | 11, or 2 for a low best score | 6, or 2 for a low best score |
+| The second place is worse than that | 9 or more | 11 or more for a good best score, down to 0 for a low one |
+| Only one place | 22 or more | 42 down to 0 as the score falls |
+
+The score range goes from the lowest score that bowtie2 accepts to the score of a read without a
+mismatch. With `min_mapping_quality: 10` most reads of the second row count in local mode, and none of
+them counts in end-to-end mode. A read with one place and many mismatches can also fall below 10
+in end-to-end mode.
+
+**The threshold and pairs.** The workflow gives `min_mapping_quality` to the option `-Q` of
+featureCounts, which counts a pair when at least one of its two reads reaches the threshold. A filter
+with `samtools view -q` before the count keeps only the reads that reach it, and a pair with one such
+read is then not counted. For single-end reads the two ways give the same counts. In ten paired-end
+runs of 100 bases, aligned end to end with a threshold of 10, the filter gave 0.02 to 0.12 percent fewer
+counts in total. A few genes lost most of their counts. The workflow has no such filter step.
+
+**Changing the threshold.** The workflow stops at the start when the unique counts of a selected
+sample or merged group were made with another `min_mapping_quality`. This holds for all read types, also
+for results that the workflow would skip, and for counts in the processing folder that it would use.
+The message names the run tags, both values and the same ways to go on: set the old value again, use
+new folders, or move the named folders aside. The workflow reads the threshold from the first line of
+`{sample}_counts_*_unique.txt`, where featureCounts writes its command, so the check also works for results
+of an earlier version. When it cannot read that line in the results of a finished sample, for example
+because another program saved the table, it cannot compare the threshold and skips the sample.
 
 ### Strand of the Library
 
@@ -779,7 +897,8 @@ The workflow does not read the whole CRAM file for this. Use `md5sum -c` to find
   the md5 sum of the new file in the sheet, a run with `write_cram: true` stops.
 - `results_dir` and `processing_dir` must be two folders. With `write_cram: true` or
   `strand_check: true` the workflow stops at the start when they are one.
-- The workflow skips a sample whose results exist. With `write_cram: true` a sample counts
+- The workflow skips a sample whose results exist. It stops instead when these results were made with
+  other `bowtie2_options` or another `min_mapping_quality`. With `write_cram: true` a sample counts
   as finished only when its results hold whole CRAM files, so the workflow processes a sample
   again when its results have none. When the processing folder was cleaned up, it starts from
   the reads and replaces the counts, RPKM tables and coverage tracks.
