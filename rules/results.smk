@@ -786,6 +786,8 @@ rule copy_results:
 # Rule to mark completion of copying results for all samples
 rule copy_results_all:
     input:
+        # As an input, the annotation is converted again when an earlier cleanup removed it.
+        gtf = get_annotation_gtf,
         sample_copies = expand(get_results_path("{run_tag}/copy_complete.txt"), run_tag=EFFECTIVE_SAMPLES_TO_PROCESS),
         # The project marker records the strand check, so it needs the strand summary of each run tag
         strand_summaries = get_strand_summary_results(EFFECTIVE_SAMPLES_TO_PROCESS),
@@ -804,7 +806,6 @@ rule copy_results_all:
         write_cram = str(config["write_cram"]).lower(),
         cleanup_processing = str(config.get("cleanup_processing", False)).lower(),
         reference_dir = get_processing_path("reference"),
-        gtf_file = config["processing_gtf_file"],
         results_root = get_results_path()
     log:
         get_results_path("logs/copy_results_all.log")
@@ -840,7 +841,7 @@ rule copy_results_all:
         # Copy GTF file used for quantification to results root
         echo "Copying GTF file used for quantification" >> {log}
         # The copy of an earlier run is write-protected when the annotation is, so -f replaces it.
-        cp -f {params.gtf_file} {params.results_root}/ 2>> {log}
+        cp -f {input.gtf} {params.results_root}/ 2>> {log}
 
         # Remove reference directory if cleanup is enabled
         if [ "{params.cleanup_processing}" = "true" ]; then

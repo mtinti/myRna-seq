@@ -25,6 +25,9 @@ def is_valid_paired_run_tag(run_tag):
 # Define which run tags are paired-end
 PAIRED_RUN_TAGS = [rt for rt in EFFECTIVE_SAMPLES_TO_PROCESS if is_valid_paired_run_tag(rt)]
 
+# Each counting rule names the annotation as an input. Snakemake then converts a GFF file before the
+# counting starts. The workflow skips finished samples, so a changed annotation does not count them again.
+
 # featureCounts options. The strand check below counts all reads with the same options,
 # so they are written once.
 PAIRED_COUNT_OPTIONS_ALL = "-p -B -C -M -O --countReadPairs"
@@ -37,12 +40,12 @@ rule featurecounts_paired_all:
     input:
         bam = get_picard_bam,
         bai = lambda wildcards: f"{get_picard_bam(wildcards)}.bai",
+        gtf = get_annotation_gtf,
         coverage_complete = get_processing_path("{run_tag}/coverage_paired_complete.flag")
     output:
         counts = get_processing_path("{run_tag}/{run_tag}_counts_paired_all.txt"),
         summary = get_processing_path("{run_tag}/qc/feature_counts/{run_tag}_counts_paired_all.txt.summary")
     params:
-        gtf = config["processing_gtf_file"],
         feature_type = config["feature_type"],
         attribute_type = config["attribute_type"],
         extra = PAIRED_COUNT_OPTIONS_ALL + get_strand_option()  # Paired-end specific options
@@ -73,13 +76,13 @@ rule featurecounts_paired_all:
         echo "Input BAM: {input.bam}" >> {log}
         echo "Output: {output.counts}" >> {log}
         echo "Summary: {output.summary}" >> {log}
-        echo "GTF file: {params.gtf}" >> {log}
+        echo "GTF file: {input.gtf}" >> {log}
         echo "Feature type: {params.feature_type}" >> {log}
         echo "Extra options: {params.extra}" >> {log}
         
         # Check if GTF file exists
-        if [[ ! -f {params.gtf} ]]; then
-            echo "ERROR: GTF file {params.gtf} not found" >> {log}
+        if [[ ! -f {input.gtf} ]]; then
+            echo "ERROR: GTF file {input.gtf} not found" >> {log}
             exit 1
         fi
         
@@ -88,7 +91,7 @@ rule featurecounts_paired_all:
             -T {threads} \\
             -t {params.feature_type} \\
             -g {params.attribute_type} \\
-            -a {params.gtf} \\
+            -a {input.gtf} \\
             -o {output.counts} \\
             {input.bam} \\
             2>> {log}
@@ -119,6 +122,7 @@ rule featurecounts_paired_unique:
     input:
         bam = get_picard_bam,
         bai = lambda wildcards: f"{get_picard_bam(wildcards)}.bai",
+        gtf = get_annotation_gtf,
         coverage_complete = get_processing_path("{run_tag}/coverage_paired_complete.flag"),
         counts_all = get_processing_path("{run_tag}/{run_tag}_counts_paired_all.txt")
     output:
@@ -126,7 +130,6 @@ rule featurecounts_paired_unique:
         summary = get_processing_path("{run_tag}/qc/feature_counts/{run_tag}_counts_paired_unique.txt.summary"),
         flag = get_processing_path("{run_tag}/featurecounts_paired_complete.flag")
     params:
-        gtf = config["processing_gtf_file"],
         feature_type = config["feature_type"],
         attribute_type = config["attribute_type"],
         extra = PAIRED_COUNT_OPTIONS_UNIQUE + get_strand_option(),  # Paired-end specific options
@@ -153,14 +156,14 @@ rule featurecounts_paired_unique:
         echo "Input BAM: {input.bam}" >> {log}
         echo "Output: {output.counts}" >> {log}
         echo "Summary: {output.summary}" >> {log}
-        echo "GTF file: {params.gtf}" >> {log}
+        echo "GTF file: {input.gtf}" >> {log}
         echo "Feature type: {params.feature_type}" >> {log}
         echo "Extra options: {params.extra}" >> {log}
         echo "Min mapping quality: {params.min_mapping_quality}" >> {log}
         
         # Check if GTF file exists
-        if [[ ! -f {params.gtf} ]]; then
-            echo "ERROR: GTF file {params.gtf} not found" >> {log}
+        if [[ ! -f {input.gtf} ]]; then
+            echo "ERROR: GTF file {input.gtf} not found" >> {log}
             exit 1
         fi
         
@@ -170,7 +173,7 @@ rule featurecounts_paired_unique:
             -t {params.feature_type} \\
             -g {params.attribute_type} \\
             -Q {params.min_mapping_quality} \\
-            -a {params.gtf} \\
+            -a {input.gtf} \\
             -o {output.counts} \\
             {input.bam} \\
             2>> {log}
@@ -211,12 +214,12 @@ rule featurecounts_paired_strand_check:
     input:
         bam = get_picard_bam,
         bai = lambda wildcards: f"{get_picard_bam(wildcards)}.bai",
+        gtf = get_annotation_gtf,
         coverage_complete = get_processing_path("{run_tag}/coverage_paired_complete.flag")
     output:
         counts = get_processing_path("{run_tag}/strand/{run_tag}_counts_paired_all_s{strand_value}.txt"),
         summary = get_processing_path("{run_tag}/strand/{run_tag}_counts_paired_all_s{strand_value}.txt.summary")
     params:
-        gtf = config["processing_gtf_file"],
         feature_type = config["feature_type"],
         attribute_type = config["attribute_type"],
         extra = PAIRED_COUNT_OPTIONS_ALL
@@ -241,13 +244,13 @@ rule featurecounts_paired_strand_check:
         echo "Input BAM: {input.bam}" >> {log}
         echo "Output: {output.counts}" >> {log}
         echo "Summary: {output.summary}" >> {log}
-        echo "GTF file: {params.gtf}" >> {log}
+        echo "GTF file: {input.gtf}" >> {log}
         echo "Feature type: {params.feature_type}" >> {log}
         echo "Extra options: {params.extra} -s {wildcards.strand_value}" >> {log}
 
         # Check if GTF file exists
-        if [[ ! -f {params.gtf} ]]; then
-            echo "ERROR: GTF file {params.gtf} not found" >> {log}
+        if [[ ! -f {input.gtf} ]]; then
+            echo "ERROR: GTF file {input.gtf} not found" >> {log}
             exit 1
         fi
 
@@ -257,7 +260,7 @@ rule featurecounts_paired_strand_check:
             -T {threads} \\
             -t {params.feature_type} \\
             -g {params.attribute_type} \\
-            -a {params.gtf} \\
+            -a {input.gtf} \\
             -o {output.counts} \\
             {input.bam} \\
             2>> {log}
