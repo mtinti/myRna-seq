@@ -306,14 +306,31 @@ def kill_before(command):
     )
 
 
+def take_part(tests, part):
+    """Return the tests of one part, for example every fourth test from the second one on for the part 2/4.
+
+    The parts 1/4 to 4/4 together hold each test once. Without a part the result is all tests.
+    """
+    if not part:
+        return tests
+    match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", part)
+    if not match or int(match[1]) > int(match[2]):
+        sys.exit(f"Cannot read TEST_PART set to {part!r}. Write the number of the part and the number of parts, for example 2/4.")
+    return tests[int(match[1]) - 1::int(match[2])]
+
+
 def run_tests(namespace, subject, at_a_time=4):
     """Run the functions of the namespace whose names start with test_ and end with exit code 0 or 1.
 
     The script prints one line per function. Names on the command line run only those functions.
+    TEST_PART, for example 2/4, runs only that part of them. GitHub runs the parts at the same time.
     """
     tests = [(name, function) for name, function in namespace.items() if name.startswith("test_") and callable(function)]
     if len(sys.argv) > 1:
         tests = [(name, function) for name, function in tests if name in sys.argv[1:]]
+    found = len(tests)
+    # The scripts that a check starts must run whole, so they do not get the variable.
+    tests = take_part(tests, os.environ.pop("TEST_PART", None))
 
     def run_one(test):
         name, function = test
@@ -330,4 +347,4 @@ def run_tests(namespace, subject, at_a_time=4):
             failed += line.startswith("FAIL")
             print(line, flush=True)
     print(f"{len(tests) - failed} checks passed, {failed} failed ({subject})")
-    sys.exit(1 if failed or not tests else 0)
+    sys.exit(1 if failed or not found else 0)

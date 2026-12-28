@@ -21,6 +21,9 @@
 #   8. test_cram_tools.py: damaged files and stopped runs, each in a copy of a finished run,
 #      and one run with strand_check and write_cram on the data of the strand test.
 #
+# TEST_PART runs a part of the test. GitHub runs the parts at the same time. 1/4 runs the steps 1
+# to 7, and 2/4, 3/4 and 4/4 share the checks of step 8. Any number of parts from 2 on works.
+#
 # The script needs samtools to read the CRAM files. It takes the one in SAMTOOLS, or on the
 # PATH, or one of version 1.24 or newer in the conda environments that Snakemake made.
 #
@@ -34,6 +37,18 @@
 
 set -uo pipefail
 CALLER=$PWD
+part=${TEST_PART:-}
+unset TEST_PART
+tools_part=
+if [[ -n "$part" ]]; then
+    if ! [[ "$part" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || (( BASH_REMATCH[2] < 2 || BASH_REMATCH[1] > BASH_REMATCH[2] )); then
+        echo "Cannot read TEST_PART set to '$part'. Write the number of the part and the number of parts, for example 2/4."
+        exit 1
+    fi
+    if (( BASH_REMATCH[1] > 1 )); then
+        tools_part=$(( BASH_REMATCH[1] - 1 ))/$(( BASH_REMATCH[2] - 1 ))
+    fi
+fi
 cd "$(dirname "$0")/../.." || exit 1
 REPOSITORY=$PWD
 
@@ -139,6 +154,30 @@ refused() { # <label> <config values> <text that the message must hold> <snakema
         echo "PASS  the refused run made no output folder"
     fi
 }
+
+finish() {
+    if (( failed )); then
+        echo "CRAM test: FAILED"
+        exit 1
+    fi
+    echo "CRAM test: passed${part:+ (part $part)}"
+    exit 0
+}
+
+if [[ -n "$tools_part" ]]; then
+    echo "== Damaged files and stopped runs, part $tools_part"
+    if (( use_conda )); then
+        # No pipeline run made the conda environments yet, and one of them holds samtools.
+        run_pipeline ../environments/processing ../environments/results write_cram=True --conda-create-envs-only "$@" > "$OUT/snakemake_environments.log" 2>&1 || {
+            echo "FAIL  Snakemake cannot make the conda environments"
+            tail -n 40 "$OUT/snakemake_environments.log"
+            failed=1
+            finish
+        }
+    fi
+    SAMTOOLS=$(find_samtools) TEST_PART=$tools_part "$PYTHON" tests/test_cram/test_cram_tools.py "$@" || failed=1
+    finish
+fi
 
 echo "== The setting write_cram, without a pipeline run"
 "$PYTHON" tests/test_cram/test_cram_settings.py || failed=1
@@ -249,11 +288,8 @@ PY
     fi
 fi
 
-echo "== Damaged files and stopped runs"
-SAMTOOLS=$(find_samtools) "$PYTHON" tests/test_cram/test_cram_tools.py "$@" || failed=1
-
-if (( failed )); then
-    echo "CRAM test: FAILED"
-    exit 1
+if [[ -z "$part" ]]; then
+    echo "== Damaged files and stopped runs"
+    SAMTOOLS=$(find_samtools) "$PYTHON" tests/test_cram/test_cram_tools.py "$@" || failed=1
 fi
-echo "CRAM test: passed"
+finish

@@ -15,7 +15,7 @@ import tempfile
 # Keep the repository free of __pycache__ files written by this script.
 sys.dont_write_bytecode = True
 
-from workflow_copy import REPOSITORY, run_tests
+from workflow_copy import REPOSITORY, run_tests, take_part
 
 WORKFLOWS = ("test-PR.yml", "test_push.yml")
 PROGRAMS = ("source", "conda", "python", "snakemake", "bash", "ls", "head")
@@ -81,6 +81,33 @@ def test_a_step_fails_when_any_of_its_commands_fails():
             else:
                 assert len(made) == number, f"The step '{name}' goes on after the failed command {call[:80]}."
     assert not hidden, f"{len(hidden)} failed commands do not make their step fail:\n" + "\n".join(hidden)
+
+
+def test_the_jobs_of_the_pull_request_workflow_run_every_part_of_their_checks():
+    import yaml
+
+    with open(os.path.join(REPOSITORY, ".github", "workflows", "test-PR.yml")) as handle:
+        jobs = yaml.safe_load(handle)["jobs"]
+    split = [name for name, job in jobs.items() if "TEST_PART" in str(job)]
+    assert split, "No job uses TEST_PART."
+    for name in split:
+        parts = jobs[name]["strategy"]["matrix"]["part"]
+        assert parts == [f"{number}/{len(parts)}" for number in range(1, len(parts) + 1)], f"The job {name} does not run every part: {parts}"
+        assert jobs[name]["env"]["TEST_PART"] == "${{ matrix.part }}", f"The job {name} does not hand on its part."
+
+
+def test_the_parts_of_a_script_together_run_each_check_once():
+    tests = list(range(10))
+    for count in (1, 3, 4, 12):
+        found = [test for number in range(1, count + 1) for test in take_part(tests, f"{number}/{count}")]
+        assert sorted(found) == tests, f"{count} parts run {sorted(found)}."
+    for wrong in ("0/4", "5/4", "2", "a/b", "2/4 "):
+        try:
+            take_part(tests, wrong)
+        except SystemExit as stopped:
+            assert "Cannot read TEST_PART" in str(stopped)
+        else:
+            raise AssertionError(f"TEST_PART {wrong!r} was accepted.")
 
 
 def test_both_workflows_run_every_test_script_that_needs_no_pipeline_tools():
