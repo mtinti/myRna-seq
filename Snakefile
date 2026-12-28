@@ -19,6 +19,7 @@ from sample_utils import (
     is_sample_completed,
     find_partial_groups,
     describe_partial_groups,
+    describe_unknown_run_tag,
     find_kept_merges_of_other_samples,
     describe_kept_merges,
     find_kept_counts_of_another_strandedness,
@@ -27,7 +28,20 @@ from sample_utils import (
     describe_finished_counts,
     get_strand_table_names,
     find_broken_strand_folders,
-    describe_broken_strand_folders
+    describe_broken_strand_folders,
+    find_broken_cram_files,
+    describe_broken_cram_files,
+    find_cram_files_to_keep,
+    describe_cram_files_to_keep,
+    describe_old_bam_files,
+    describe_reads_not_compared,
+    describe_one_folder_for_both,
+    describe_fasta_that_the_cleanup_removes,
+    describe_results_that_the_cleanup_removes,
+    describe_names_that_share_a_folder,
+    get_sample_lines,
+    shorten_path,
+    describe_finished_groups_of_other_samples
 )
 
 # Import configuration
@@ -132,12 +146,54 @@ def stop_workflow(message):
     print(message, file=sys.stderr)
     sys.exit(1)
 
+PRINTED_NOTES = []
+
+def stop_on_cram_files_to_keep(run_tags, asked_by_name=False):
+    """Stop when the results of a run tag hold a CRAM file that this run must not replace or stand next to.
+
+    When this run may replace the CRAM file and its reads could not be compared, the function prints one line that says so.
+    It also prints one line for a BAM file of an earlier run that stays next to the new results.
+    The start and check_results_to_replace call this function, as they call stop_on_kept_files.
+    """
+    cram_files = find_cram_files_to_keep(config, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES)
+    if cram_files:
+        stop_workflow(describe_cram_files_to_keep(config, cram_files, asked_by_name))
+    for line in [*describe_reads_not_compared(config, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES), *describe_old_bam_files(config, run_tags)]:
+        # Snakemake calls check_results_to_replace more than once.
+        if line not in PRINTED_NOTES:
+            print(line)
+            PRINTED_NOTES.append(line)
+
+def stop_on_kept_files(run_tags):
+    """Stop when files of an earlier run in the processing folder do not fit the run tags.
+
+    Without usable records Snakemake would copy these files as they are, and the sample marker would
+    name other samples or another strandedness. The start calls this function for the run tags to
+    process. check_results_to_replace in results.smk calls it for a run tag that the user asks for by name.
+    """
+    kept_merges = find_kept_merges_of_other_samples(config, run_tags, RUN_TAG_SAMPLES)
+    if kept_merges:
+        stop_workflow(describe_kept_merges(config, kept_merges, RUN_TAG_SAMPLES))
+    kept_counts = find_kept_counts_of_another_strandedness(config, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES)
+    if kept_counts:
+        stop_workflow(describe_kept_counts(config, kept_counts))
+
 # The checks of the samples and of earlier files run only in the main process. Snakemake reads this
 # file again in the process of some jobs, while other jobs replace the files that the checks read.
 if workflow.is_main_process:
     partial_groups = find_partial_groups(config, RUN_TAG_SAMPLES)
     if partial_groups:
         stop_workflow(describe_partial_groups(partial_groups))
+    one_folder = describe_one_folder_for_both(config)
+    if one_folder:
+        stop_workflow(one_folder)
+    for describe_loss in (describe_fasta_that_the_cleanup_removes, describe_results_that_the_cleanup_removes):
+        loss = describe_loss(config, RUN_TAG_SAMPLES)
+        if loss:
+            stop_workflow(loss)
+    shared_folders = describe_names_that_share_a_folder(config)
+    if shared_folders:
+        stop_workflow(shared_folders)
 
 # Determine which samples to process
 all_samples = list(SAMPLES_DF.index) if not SAMPLES_DF.empty else []
@@ -176,21 +232,21 @@ if workflow.is_main_process:
     if finished_counts:
         stop_workflow(describe_finished_counts(
             config, finished_counts, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES))
-    # Files of an earlier run in the processing folder. Without usable records Snakemake would
-    # copy them as they are, and the sample marker would name other samples or another strandedness.
-    kept_merges = find_kept_merges_of_other_samples(config, EFFECTIVE_SAMPLES_TO_PROCESS, RUN_TAG_SAMPLES)
-    if kept_merges:
-        stop_workflow(describe_kept_merges(config, kept_merges, RUN_TAG_SAMPLES))
-    kept_counts = find_kept_counts_of_another_strandedness(
-        config, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES
-    )
-    if kept_counts:
-        stop_workflow(describe_kept_counts(config, kept_counts))
+    stop_on_kept_files(EFFECTIVE_SAMPLES_TO_PROCESS)
     # Snakemake sees that a strand summary exists and would not make the files next to it again.
     if config["strand_check"]:
         broken_folders = find_broken_strand_folders(config, SAMPLES_DF, RUN_TAG_SAMPLES)
         if broken_folders:
             stop_workflow(describe_broken_strand_folders(config, broken_folders))
+    # The report in the results exists, so Snakemake would not make the CRAM files next to it again.
+    if config["write_cram"]:
+        broken_cram_files = find_broken_cram_files(config, RUN_TAG_SAMPLES)
+        if broken_cram_files:
+            stop_workflow(describe_broken_cram_files(config, broken_cram_files))
+    stop_on_cram_files_to_keep(EFFECTIVE_SAMPLES_TO_PROCESS)
+    finished_run_tags = [run_tag for run_tag in RUN_TAG_SAMPLES if run_tag not in EFFECTIVE_SAMPLES_TO_PROCESS]
+    for line in describe_finished_groups_of_other_samples(config, finished_run_tags, SAMPLES_DF, RUN_TAG_SAMPLES):
+        print(line)
 
 # Initialize the directory structure. The checks above come first, so a refused run writes nothing.
 try:
@@ -370,7 +426,9 @@ rule all:
         # The marker of each run tag to process, so that an old project marker cannot hide a new sample
         expand(get_results_path("{run_tag}/copy_complete.txt"), run_tag=EFFECTIVE_SAMPLES_TO_PROCESS),
         # The strand summary of each run tag to process, so that old markers cannot hide a missing one
-        get_strand_summary_results(EFFECTIVE_SAMPLES_TO_PROCESS)
+        get_strand_summary_results(EFFECTIVE_SAMPLES_TO_PROCESS),
+        # The CRAM report of each run tag to process, for the same reason
+        get_cram_report_results(EFFECTIVE_SAMPLES_TO_PROCESS)
 
 # Define the complete workflow steps for logging
 workflow_steps = [

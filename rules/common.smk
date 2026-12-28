@@ -146,19 +146,16 @@ def get_nanopore_fastq(wildcards):
     return get_processing_path(f"{sample}/{sample}.fastq.gz")
 
 # Generic helper for determining fastp input based on source type
+def get_raw_fastq_files(sample):
+    """Return the read files of a sample as the run copied or downloaded them, before fastp"""
+    if get_read_type(sample) != "paired":
+        return [get_processing_path(f"{sample}/{sample}.fastq.gz")]
+    names = ("_R1", "_R2") if get_source_type(sample) == "sra_paired" else (".1", ".2")
+    return [get_processing_path(f"{sample}/{sample}{name}.fastq.gz") for name in names]
+
 def get_fastp_input(wildcards):
     """Return the R1/R2 files for fastp based on sample source"""
-    sample = wildcards.sample
-    source_type = get_source_type(sample)
-    if source_type == "sra_paired":
-        return {
-            "r1": get_processing_path(f"{sample}/{sample}_R1.fastq.gz"),
-            "r2": get_processing_path(f"{sample}/{sample}_R2.fastq.gz"),
-        }
-    return {
-        "r1": get_processing_path(f"{sample}/{sample}.1.fastq.gz"),
-        "r2": get_processing_path(f"{sample}/{sample}.2.fastq.gz"),
-    }
+    return dict(zip(("r1", "r2"), get_raw_fastq_files(wildcards.sample)))
 
 def skip_md5_for_sra(wildcards):
     """Return True if MD5 checks should be skipped for this sample"""
@@ -303,13 +300,28 @@ def get_cram_reference():
     The CRAM is written against this file, and its header names the path. The copy in the
     processing directory holds the same sequences, but cleanup_processing removes it.
     """
-    return os.path.abspath(os.path.expanduser(config["reference_fasta"]))
+    # os.path.abspath shortens link/.. without a look at the link. That can give the path of another file, or of a link to
+    # the same file in a folder that the cleanup removes.
+    return shorten_path(os.path.expanduser(config["reference_fasta"]))
 
 def get_cram_check_report(run_tag):
     """Return the report of the CRAM checks of a run tag in a list, or an empty list when write_cram is off"""
     if not config["write_cram"]:
         return []
     return [get_processing_path(f"{run_tag}/cram/cram_check.tsv")]
+
+def get_cram_files(run_tag):
+    """Return the CRAM file of a run tag, its index and the files of its checks, or an empty list when write_cram is off"""
+    if not config["write_cram"]:
+        return []
+    names = [f"{run_tag}.cram", f"{run_tag}.cram.crai", f"{run_tag}.cram.md5", "cram_samples.txt", "cram_reference.tsv", "checked_bam.md5"]
+    return [get_processing_path(f"{run_tag}/cram/{name}") for name in names] + get_cram_check_report(run_tag)
+
+def get_cram_report_results(run_tags):
+    """Return the CRAM reports of the run tags in the results folder, or an empty list when write_cram is off"""
+    if not config["write_cram"]:
+        return []
+    return [get_results_path(f"{run_tag}/cram_check.tsv") for run_tag in run_tags]
 
 def get_rpkm_flag(run_tag):
     """Get the appropriate RPKM flag based on run tag type"""
