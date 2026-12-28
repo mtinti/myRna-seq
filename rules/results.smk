@@ -53,6 +53,7 @@ def check_results_to_replace(wildcards):
         if wildcards.run_tag not in RUN_TAG_SAMPLES:
             stop_workflow(describe_unknown_run_tag(config, wildcards.run_tag))
         stop_on_cram_files_to_keep([wildcards.run_tag], asked_by_name=True)
+        stop_on_results_of_more_samples([wildcards.run_tag], asked_by_name=True)
         stop_on_kept_files([wildcards.run_tag])
     return []
 
@@ -176,7 +177,7 @@ rule copy_results:
         echo "Cleanup setting: {params.cleanup_processing}" >> {log}
         
         # Log original samples if this is a run tag group
-        if [ "{wildcards.run_tag}" != "{params.original_samples[0]}" ]; then
+        if [ "{wildcards.run_tag}" != "{params.original_samples}" ]; then
             echo "Run tag group containing samples: {params.original_samples}" >> {log}
         fi
         
@@ -354,6 +355,23 @@ rule copy_results:
             compare_cram_samples "{params.refused_copy_note}"
         fi
 
+        # Without the strand check this copy makes no strand files. Those of an earlier copy can belong to another alignment
+        # than the new counts, so their folder gets another name. A later strand check then makes new files.
+        old_strand="{params.results_strand_dir}"
+        if [ "{params.strand_check}" != "true" ] && {{ [ -e "$old_strand/strand_summary.tsv" ] || [ -L "$old_strand/strand_summary.tsv" ]; }}; then
+            moved_strand="$old_strand.earlier"
+            number=2
+            while [ -e "$moved_strand" ] || [ -L "$moved_strand" ]; do
+                moved_strand="$old_strand.earlier.$number"
+                number=$((number + 1))
+            done
+            if ! mv "$old_strand" "$moved_strand" 2>> "{log}"; then
+                echo "ERROR: Cannot rename $old_strand, which belongs to an earlier alignment. Move this folder aside and run the workflow again. {params.refused_copy_note}" | tee -a "{log}" >&2
+                exit 1
+            fi
+            echo "Note: The strand check in $old_strand belongs to an earlier alignment. It is now in $moved_strand. Set strand_check to true to make a new one." | tee -a "{log}" >&2
+        fi
+
         # Copy QC directory
         echo "Copying QC directory" >> {log}
         cp -R {params.qc_dir}/* {params.results_qc_dir}/ 2>> {log}
@@ -490,7 +508,7 @@ rule copy_results:
         echo "----------------------------------------" >> {output.complete}
         
         # Add run tag info if applicable
-        if [ "{wildcards.run_tag}" != "{params.original_samples[0]}" ]; then
+        if [ "{wildcards.run_tag}" != "{params.original_samples}" ]; then
             echo "Run tag group containing samples: {params.original_samples}" >> {output.complete}
             echo "----------------------------------------" >> {output.complete}
         fi

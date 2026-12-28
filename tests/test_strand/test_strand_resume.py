@@ -923,5 +923,53 @@ def test_a_strand_summary_that_disappears_during_the_test_is_not_broken():
             assert sample_utils.find_broken_strand_files({"results_dir": results}, "S", "paired") == [], "A missing summary counts as broken."
 
 
+def test_a_copy_without_the_strand_check_moves_the_strand_files_of_an_earlier_alignment_aside():
+    strand, earlier = f"results/{PAIRED}/strand", f"results/{PAIRED}/strand.earlier"
+    for records in (True, False):
+        with WorkflowCopy() as copy:
+            copy.finish(PAIRED, strand=True)
+            old = {name: copy.read(f"{strand}/{name}") for name in copy.strand_files(PAIRED)}
+            for name in copy.main_files(PAIRED)[:1]:
+                os.remove(copy.path(f"results/{PAIRED}/{name}"))
+            os.remove(copy.path(f"results/{PAIRED}/copy_complete.txt"))
+            copy.keep_processing(PAIRED, [PAIRED], strand=True)
+            # The second time the name strand.earlier is in use.
+            copy.put(f"{earlier}/kept.txt", "kept\n") if not records else None
+            run = copy.snakemake(selected=PAIRED)
+            assert run.code == 0 and not copy.exists(strand), f"The old strand files stay next to the new counts. {run.tail()}"
+            target = earlier if records else f"{earlier}.2"
+            assert {name: copy.read(f"{target}/{name}") for name in old} == old, "The old strand files are not whole."
+            assert records or copy.read(f"{earlier}/kept.txt") == "kept\n"
+            assert run.says(f"Note: The strand check in {strand} belongs to an earlier alignment. It is now in {target}. Set strand_check to true to make a new one."), run.tail()
+            check_nothing_scheduled(copy.dry_run(selected=PAIRED))
+            if not records:
+                copy.forget_records()
+            run = copy.snakemake(selected=PAIRED, strand_check=True)
+            assert run.code == 0 and copy.read(f"{strand}/strand_summary.tsv") == "new\n", f"The strand check is not made again. {run.tail()}"
+            check_nothing_scheduled(copy.dry_run(selected=PAIRED, strand_check=True))
+
+
+def test_strand_files_that_the_last_copy_did_not_make_stop_the_strand_check_until_they_are_moved_aside():
+    marker = f"Results copied successfully for {PAIRED}\nCopied:\n- Feature counts\n"
+    folder = f"results/{PAIRED}/strand"
+    with WorkflowCopy() as copy:
+        copy.finish(PAIRED, strand=True)
+        copy.put(f"results/{PAIRED}/copy_complete.txt", marker)
+        before = copy.snapshot("results")
+        run = copy.snakemake(selected=PAIRED, strand_check=True)
+        for sentence in (f"ERROR: Cannot use the strand check results of these run tags: {PAIRED}.",
+                         "copied the counts later without the strand check", f"  {folder}\n"):
+            assert run.code == 1 and sentence in run.errors, f"The run does not say '{sentence}'. {run.tail()}"
+        assert copy.snapshot("results") == before and not copy.exists("processing"), run.tail()
+        check_nothing_scheduled(copy.dry_run(selected=PAIRED))
+        check_scheduled(copy.dry_run(selected=SINGLE, strand_check=True), STRAND_JOBS)
+        copy.move_aside(folder)
+        check_scheduled(copy.dry_run(selected=PAIRED, strand_check=True), STRAND_JOBS)
+        copy.put(f"results/{PAIRED}/copy_complete.txt", marker + "- Strand check tables and summary\n")
+        for name in copy.strand_files(PAIRED):
+            copy.put(f"{folder}/{name}")
+        check_nothing_scheduled(copy.dry_run(selected=PAIRED, strand_check=True))
+
+
 if __name__ == "__main__":
     run_tests(globals(), "strand check on earlier results")

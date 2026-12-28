@@ -1240,5 +1240,45 @@ def test_a_job_process_does_not_stop_on_a_cram_file_that_the_running_workflow_wr
         assert run.code == 1 and "No list of samples" in run.text, f"The file of this test does not stop a new start. {run.tail()}"
 
 
+def test_a_missing_index_of_a_fasta_file_in_a_folder_without_write_access_stops_the_start():
+    if os.geteuid() == 0:
+        # root can write to every folder, so the test gives the answer of a user who cannot.
+        no_access = "import os\nreal = os.access\nos.access = lambda path, mode, **more: not (mode == os.W_OK and str(path).endswith('my refs')) and real(path, mode, **more)\n"
+    else:
+        no_access = None
+    with CramWorkflowCopy() as copy:
+        for name in ("strand_genome.fa",):
+            copy.put(f"my refs/{name}", copy.read(f"tests/test_strand/genome/{name}"))
+        fasta = copy.path("my refs/strand_genome.fa")
+        if no_access:
+            copy.put("Snakefile", no_access + copy.read("Snakefile"))
+        settings = {"more_config": {"reference_fasta": fasta}}
+        os.chmod(copy.path("my refs"), 0o555)
+        try:
+            for options in ((), ("--dry-run",)):
+                run = copy.snakemake(*options, selected=TAG, **settings)
+                for sentence in (f"ERROR: samtools needs the index {fasta}.fai to write CRAM files. The file is missing, and you cannot write to {copy.path('my refs')}.",
+                                 f"samtools faidx '{fasta}'", "set reference_fasta to the copy", "  - Set write_cram to false."):
+                    assert run.code == 1 and sentence in run.errors, f"The run does not say '{sentence}'. {run.tail()}"
+                assert not copy.exists("processing") and not copy.exists("results"), "The stopped start wrote files."
+            check_copy_scheduled(dry_run(copy, write_cram=False, **settings))
+        finally:
+            os.chmod(copy.path("my refs"), 0o755)
+        copy.put("my refs/strand_genome.fa.fai", index_of(copy.read("my refs/strand_genome.fa")))
+        os.chmod(copy.path("my refs"), 0o555)
+        try:
+            check_copy_scheduled(dry_run(copy, **settings))
+        finally:
+            os.chmod(copy.path("my refs"), 0o755)
+        # A finished sample needs no new index.
+        os.remove(copy.path("my refs/strand_genome.fa.fai"))
+        copy.finish_with_cram(TAG)
+        os.chmod(copy.path("my refs"), 0o555)
+        try:
+            check_skipped(dry_run(copy, **settings))
+        finally:
+            os.chmod(copy.path("my refs"), 0o755)
+
+
 if __name__ == "__main__":
     run_tests(globals(), "write_cram on earlier results")

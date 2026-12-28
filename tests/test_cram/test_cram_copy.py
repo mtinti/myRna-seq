@@ -9,6 +9,7 @@ need Snakemake, but none of the pipeline tools.
 """
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -940,12 +941,13 @@ def test_the_copy_makes_a_missing_index_of_the_fasta_file_or_stops():
         fasta = copy.path("refs/strand_genome.fa")
         os.utime(fasta, (copy.start, copy.start))
         settings = {"more_config": {"reference_fasta": fasta}}
-        os.chmod(copy.path("refs"), 0o555)
+        # The start stops when the folder has no write access then. Here the folder loses it before the copy.
+        settings["hook"] = (COPY, f"chmod 555 {shlex.quote(copy.path('refs'))}")
         try:
-            if os.access(copy.path("refs"), os.W_OK):  # root can write to every folder
-                check_finished(copy, run(copy, **settings))
-                return
             stopped = run(copy, **settings)
+            if os.access(copy.path("refs"), os.W_OK):  # root can write to every folder
+                check_finished(copy, stopped)
+                return
             check_refused(copy, stopped, f"ERROR: Cannot copy the CRAM file of {TAG}. samtools needs the index {fasta}.fai. The file is missing, and the workflow cannot write it: "
                           f"Permission denied. Make the index once with the command samtools faidx {fasta}, as a user who can write to that folder. Or copy the FASTA file to a "
                           "folder that you can write to and set reference_fasta to the copy and run the workflow again.")

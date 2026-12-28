@@ -4,6 +4,7 @@ Utility functions for sample handling in the RNA-seq pipeline.
 import gzip
 import os
 import pandas as pd
+import shlex
 import shutil
 import stat
 
@@ -801,6 +802,38 @@ def describe_broken_strand_folders(config, broken_folders):
     )
     return "\n".join(lines)
 
+def find_strand_folders_of_an_earlier_copy(config, run_tags):
+    """Return the run tags whose strand files in the results were not made by the last copy.
+
+    The sample marker lists what the last copy wrote. When it lists results but no strand check, the strand files are
+    from a copy before it and can belong to another alignment than the count tables.
+    """
+    found = []
+    for run_tag in run_tags:
+        folder = os.path.join(config['results_dir'], str(run_tag))
+        if not os.path.lexists(os.path.join(folder, "strand", "strand_summary.tsv")):
+            continue
+        try:
+            with open(os.path.join(folder, "copy_complete.txt"), encoding="utf-8", errors="replace") as handle:
+                lines = handle.read().splitlines()
+        except OSError:
+            continue
+        if "Copied:" in lines and "- Strand check tables and summary" not in lines:
+            found.append(run_tag)
+    return found
+
+def describe_strand_folders_of_an_earlier_copy(config, run_tags):
+    """Return the message for strand files in the results that the last copy did not make"""
+    return "\n".join([
+        f"ERROR: Cannot use the strand check results of these run tags: {join_names(run_tags)}.",
+        "The workflow copied the counts later without the strand check, so the strand files can belong to another alignment. "
+        "The workflow stopped for all selected samples.",
+        "Move these paths out of the results folder and run the workflow again with the same selection:",
+        *(f"  {os.path.join(config['results_dir'], str(run_tag), 'strand')}" for run_tag in run_tags),
+        "The workflow then processes these run tags again. When the processing folder was cleaned up, it "
+        "starts from the reads and replaces their counts, RPKM tables and coverage tracks.",
+    ])
+
 def find_broken_cram_files(config, run_tag_samples):
     """Return the run tags whose CRAM files in the results are not one whole, checked copy, each with the problems.
 
@@ -1221,6 +1254,57 @@ def read_result_samples(config, run_tag):
     except OSError:
         pass
     return None
+
+def find_results_with_samples_not_listed(config, run_tags, run_tag_samples):
+    """Return {run tag: (samples in its results, those that the sample sheet does not list for it)}.
+
+    A copy would replace these results with those of fewer or other samples. Results that name no samples are left out.
+    """
+    found = {}
+    for run_tag in run_tags:
+        # The sample marker separates the names with spaces, so a name that holds a space is split here too.
+        held = " ".join(read_result_samples(config, run_tag) or []).split()
+        listed = " ".join(str(name) for name in run_tag_samples.get(run_tag, [])).split()
+        missing = [name for name in held if name not in listed]
+        if missing:
+            found[run_tag] = (held, missing)
+    return found
+
+def describe_results_with_samples_not_listed(config, results, asked_by_name=False):
+    """Return the message for results of samples that the sample sheet does not list.
+
+    results comes from find_results_with_samples_not_listed. asked_by_name says that the user named a target of the copy to the results.
+    """
+    folders = {run_tag: os.path.join(config['results_dir'], str(run_tag)) for run_tag in results}
+    new_target = " Begin the target name with the new results_dir." if asked_by_name else ""
+    return "\n".join([
+        "ERROR: Cannot replace the results of these run tags, because they hold samples that the sample sheet does not list: "
+        f"{join_names(results)}.",
+        *(f"  {folders[run_tag]} holds the samples {join_names(held)}. The sample sheet does not list {join_names(missing)} for {run_tag}."
+          for run_tag, (held, missing) in results.items()),
+        "The workflow stopped for all selected samples, and the results stay as they are. You can go on in one of these ways:",
+        "  - Add the missing samples to the sample sheet. The run then makes the results of all samples again.",
+        f"  - Use a new results_dir. The old results then stay as they are.{new_target}",
+        f"  - Move these folders aside: {join_names(folders.values())}. A new name in results_dir is safe, "
+        f"for example {next(iter(folders.values()))}.previous.",
+    ])
+
+def describe_index_that_cannot_be_written(config):
+    """Return the message when samtools needs an index of the FASTA file that is missing and that the workflow cannot write.
+
+    The result is None when the index exists or can be written. Without this test the run stops after the alignment.
+    """
+    fasta = shorten_path(os.path.expanduser(config["reference_fasta"]))
+    folder = os.path.dirname(fasta)
+    if os.path.lexists(f"{fasta}.fai") or os.access(folder, os.W_OK):
+        return None
+    return "\n".join([
+        f"ERROR: samtools needs the index {fasta}.fai to write CRAM files. The file is missing, and you cannot write to {folder}.",
+        "The workflow stopped before the first job. You can go on in one of these ways:",
+        f"  - Make the index once with the command samtools faidx {shlex.quote(fasta)}, as a user who can write to that folder.",
+        "  - Copy the FASTA file to a folder that you can write to and set reference_fasta to the copy.",
+        "  - Set write_cram to false.",
+    ])
 
 def find_other_reads(config, run_tag, samples_df, run_tag_samples):
     """Return the samples whose md5 sums differ between the list next to the CRAM file of a run tag and the sample sheet"""

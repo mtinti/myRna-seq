@@ -484,12 +484,12 @@ differences:
   their counts fit. Otherwise leave the target name out. The old counts then stay.
 - With a new `results_dir`, begin the target name with that folder.
 
-List all members of a merged group in the sample sheet when you turn the strand check on for
-its results. When the results hold no CRAM file, the workflow does not compare the sheet with the
-members of the old results. When the sheet lists only some members, it makes the merged group
-from these members and replaces the results. `copy_complete.txt` of the merged group names the
-old members, unless the merged group has the name of its first member. A finished merged group is
-skipped. When its results name other samples than the sheet lists, the workflow prints one line
+List all members of a merged group in the sample sheet when you turn `strand_check` or `write_cram`
+on for its results. The workflow stops at the start when it would replace results that hold a sample
+the sheet does not list for that group. The message names the missing samples. The workflow
+reads the old members from `copy_complete.txt`. It cannot compare them when this file is gone, or
+when an earlier version wrote it for a merged group with the name of its first member. A finished
+merged group is skipped. When its results name other samples than the sheet lists, the workflow prints one line
 that starts with `Note:` and names both lists. A list of samples next to a CRAM file also holds the md5
 sums of the reads, and the workflow prints such a line when they differ from the sheet.
 
@@ -497,6 +497,13 @@ A target name of the copy to the results must belong to the selected samples. Th
 when none of the selected samples belongs to it, because it cannot check the kept files then. It
 also stops when the processing folder holds a merge of other samples or counts of another
 `strandedness`, as it does for a run without a target name.
+
+The strand files belong to the alignment that was copied with them. When a later run copies the
+results of a sample again with `strand_check: false`, it renames the old folder to
+`strand.earlier` and prints a line that starts with `Note:`. The next run with `strand_check: true`
+makes new strand files. Results of an earlier version can hold strand files that the last copy
+did not make. A run with `strand_check: true` then stops at the start and names the folders to
+move aside.
 
 The workflow stops at the start when a strand folder in the results holds a
 `strand_summary.tsv` and one of the five files, the summary included, is missing or empty.
@@ -634,7 +641,8 @@ When the new CRAM file fails the same check, a third try does not help. Look at 
   samtools needs that file to read the CRAM file.
 - When the index `<reference_fasta>.fai` exists, it must fit the FASTA file. samtools does not
   notice an old index and then reads other bases or none. The workflow writes the index when there
-  is none, so without this file you need write access to the folder of the FASTA file. The rule that
+  is none, so without this file you need write access to the folder of the FASTA file. The start
+  stops when the index is missing and you cannot write to that folder. The rule that
   writes the CRAM file makes the same test first. Each of the two tests reads the FASTA file once for
   each sample.
 

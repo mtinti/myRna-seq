@@ -29,12 +29,17 @@ from sample_utils import (
     get_strand_table_names,
     find_broken_strand_folders,
     describe_broken_strand_folders,
+    find_strand_folders_of_an_earlier_copy,
+    describe_strand_folders_of_an_earlier_copy,
     find_broken_cram_files,
     describe_broken_cram_files,
     find_cram_files_to_keep,
     describe_cram_files_to_keep,
     describe_old_bam_files,
     describe_reads_not_compared,
+    find_results_with_samples_not_listed,
+    describe_results_with_samples_not_listed,
+    describe_index_that_cannot_be_written,
     describe_one_folder_for_both,
     describe_fasta_that_the_cleanup_removes,
     describe_results_that_the_cleanup_removes,
@@ -164,6 +169,15 @@ def stop_on_cram_files_to_keep(run_tags, asked_by_name=False):
             print(line)
             PRINTED_NOTES.append(line)
 
+def stop_on_results_of_more_samples(run_tags, asked_by_name=False):
+    """Stop when the results of a run tag hold samples that the sample sheet does not list for it.
+
+    The start and check_results_to_replace call this function, as they call stop_on_kept_files.
+    """
+    results = find_results_with_samples_not_listed(config, run_tags, RUN_TAG_SAMPLES)
+    if results:
+        stop_workflow(describe_results_with_samples_not_listed(config, results, asked_by_name))
+
 def stop_on_kept_files(run_tags):
     """Stop when files of an earlier run in the processing folder do not fit the run tags.
 
@@ -238,12 +252,20 @@ if workflow.is_main_process:
         broken_folders = find_broken_strand_folders(config, SAMPLES_DF, RUN_TAG_SAMPLES)
         if broken_folders:
             stop_workflow(describe_broken_strand_folders(config, broken_folders))
+        earlier_folders = find_strand_folders_of_an_earlier_copy(config, RUN_TAG_SAMPLES)
+        if earlier_folders:
+            stop_workflow(describe_strand_folders_of_an_earlier_copy(config, earlier_folders))
     # The report in the results exists, so Snakemake would not make the CRAM files next to it again.
     if config["write_cram"]:
         broken_cram_files = find_broken_cram_files(config, RUN_TAG_SAMPLES)
         if broken_cram_files:
             stop_workflow(describe_broken_cram_files(config, broken_cram_files))
     stop_on_cram_files_to_keep(EFFECTIVE_SAMPLES_TO_PROCESS)
+    stop_on_results_of_more_samples(EFFECTIVE_SAMPLES_TO_PROCESS)
+    if config["write_cram"] and EFFECTIVE_SAMPLES_TO_PROCESS:
+        index_problem = describe_index_that_cannot_be_written(config)
+        if index_problem:
+            stop_workflow(index_problem)
     finished_run_tags = [run_tag for run_tag in RUN_TAG_SAMPLES if run_tag not in EFFECTIVE_SAMPLES_TO_PROCESS]
     for line in describe_finished_groups_of_other_samples(config, finished_run_tags, SAMPLES_DF, RUN_TAG_SAMPLES):
         print(line)
