@@ -8,8 +8,9 @@ import shlex
 import shutil
 import stat
 
+from bowtie2_options import find_kept_alignments_of_other_options, find_results_of_other_options, get_folders_to_move, get_names
 from count_strandedness import (
-    MISSING, UNCLEAR, describe_count_table, find_count_table_problems, read_main_count_tables,
+    MISSING, UNCLEAR, describe_count_table, find_count_table_problems, get_main_count_tables, read_count_mapping_quality, read_main_count_tables,
 )
 from cram_results import (
     NO_SUM, SAMPLES_FILE, find_finished_cram_problems, find_results_cram_problem, find_samples_with_other_reads, get_cram_names, parse_samples, read_cram_samples,
@@ -594,10 +595,13 @@ def find_kept_counts_of_another_strandedness(config, run_tags, samples_df, run_t
             found[run_tag] = problems
     return found
 
-def describe_kept_counts(config, kept_counts):
-    """Return the message for kept count tables that were not made with the requested strandedness"""
+def describe_kept_counts(config, kept_counts, asked_for=None):
+    """Return the message for kept count tables that were not made with the requested setting.
+
+    asked_for names the setting with its value. Without it the setting is the strandedness.
+    """
     lines = [f"ERROR: Cannot reuse the counts of these run tags: {join_names(kept_counts)}."]
-    lines.append(f"This run asks for strandedness {config['strandedness']}.")
+    lines.append(f"This run asks for {asked_for or 'strandedness ' + str(config['strandedness'])}.")
     for problems in kept_counts.values():
         lines.extend(f"  {problem}" for problem in problems)
     lines.append("Move these folders aside and run the workflow again:")
@@ -728,6 +732,110 @@ def describe_finished_counts(config, finished_counts, run_tags, samples_df, run_
             f"{select}The workflow then makes their results with strandedness {config['strandedness']}."
         )
     return "\n".join(lines)
+
+def get_min_mapping_quality(config):
+    """Return the setting min_mapping_quality as the counting rules read it"""
+    return config.get("min_mapping_quality", 2)
+
+def find_counts_of_another_quality(config, folder, run_tags, samples_df, run_tag_samples):
+    """Return {run tag: (table, its threshold)} for tables of unique reads that were not made with min_mapping_quality.
+
+    folder is results_dir or processing_dir. A table whose first line cannot be read is left out, because it can
+    fit. The checks of the strandedness stop on it before the workflow uses or replaces it.
+    """
+    try:
+        asked = float(get_min_mapping_quality(config))
+    except (TypeError, ValueError):
+        asked = None
+    found = {}
+    for run_tag in run_tags:
+        kind = get_count_table_kind(run_tag, samples_df, run_tag_samples)
+        _all_reads, table = get_main_count_tables(os.path.join(folder, str(run_tag)), run_tag, kind)
+        try:
+            quality = read_count_mapping_quality(table)
+        except (OSError, ValueError):
+            continue
+        if quality != asked:
+            found[run_tag] = (table, quality)
+    return found
+
+def describe_counts_of_another_quality(counts):
+    """Return {run tag: [sentence]} that says with which threshold each table was made"""
+    return {run_tag: [f"{table} was made with min_mapping_quality {quality}."] for run_tag, (table, quality) in counts.items()}
+
+def find_kept_folders_that_do_not_fit(config, run_tags, samples_df, run_tag_samples):
+    """Return {run tag: folders to move aside} for alignments and counts in processing_dir that do not fit the settings"""
+    sheet = (samples_df, run_tag_samples)
+    alignments = find_kept_alignments_of_other_options(config, run_tags, *sheet)
+    found = {run_tag: get_folders_to_move(config, run_tag, problems) for run_tag, problems in alignments.items()}
+    for run_tag in (*find_kept_counts_of_another_strandedness(config, run_tags, *sheet),
+                    *find_counts_of_another_quality(config, config['processing_dir'], run_tags, *sheet)):
+        found.setdefault(run_tag, []).append(os.path.join(config['processing_dir'], str(run_tag)))
+    return found
+
+def describe_ways_out(config, old_settings, run_tags, samples_df, run_tag_samples):
+    """Return the lines that say how to go on when finished results do not fit the settings.
+
+    old_settings maps each run tag with such results to the settings that fit them, or to None when nobody knows them.
+    run_tags are the run tags of all selected samples. A way out must also fit the ones without results, because
+    they can have kept processing files.
+    """
+    sheet = (samples_df, run_tag_samples)
+    by_settings = {}
+    for run_tag, settings in old_settings.items():
+        if settings:
+            by_settings.setdefault(tuple(settings.items()), []).append(run_tag)
+    lines = ["The workflow stopped before the first job, and the results stay as they are. You can go on in one of these ways:"]
+    for settings, tags in by_settings.items():
+        old = {**config, **dict(settings)}
+        do_not_fit = {*find_results_of_other_options(old, run_tags, *sheet), *find_kept_folders_that_do_not_fit(old, run_tags, *sheet),
+                      *find_counts_of_another_quality(old, config['results_dir'], run_tags, *sheet)}
+        way = f"Set {' and '.join(f'{name} to {value}' for name, value in settings)}"
+        if do_not_fit.difference(tags):
+            way += f" and selected_samples to {','.join(name for tag in tags for name in get_names(tag, run_tag_samples))}"
+        lines.append(f"  - {way}. The workflow then keeps these results.")
+    kept = find_kept_folders_that_do_not_fit(config, run_tags, *sheet)
+    lines.append(f"  - Use a new results_dir{' and a new processing_dir' if kept else ''}. The workflow then makes new results with the settings "
+                 "of this run, and the old results stay as they are.")
+    # The results of another run tag can miss only the other setting. The next start would stop on them.
+    results = [*old_settings, *find_results_of_other_options(config, run_tags, *sheet),
+               *find_counts_of_another_quality(config, config['results_dir'], run_tags, *sheet)]
+    folders = [os.path.join(config['results_dir'], str(run_tag)) for run_tag in results]
+    folders += [folder for tag_folders in kept.values() for folder in tag_folders]
+    lines.append(f"  - To go on with the same folders, move these folders aside and run the workflow again: {join_names(dict.fromkeys(folders))}. "
+                 "Their files do not fit the settings of this run, and the workflow then makes them again.")
+    return lines
+
+def describe_results_of_other_options(config, results, run_tags, samples_df, run_tag_samples):
+    """Return the message for results that come from an alignment with other options than bowtie2_options.
+
+    results comes from find_results_of_other_options. run_tags are the run tags of all selected samples.
+    """
+    counts = find_counts_of_another_quality(config, config['results_dir'], results, samples_df, run_tag_samples)
+    old_settings = {}
+    for run_tag, (options, _sentence) in results.items():
+        # Without the old threshold the next start would stop on the counts of the same results.
+        quality = {"min_mapping_quality": counts[run_tag][1]} if run_tag in counts else {}
+        old_settings[run_tag] = {"bowtie2_options": options, **quality} if options else None
+    return "\n".join([
+        f"ERROR: The results of these run tags do not come from an alignment with the bowtie2_options of this run: {join_names(results)}.",
+        f"This run asks for {config['bowtie2_options']}. The results tell this:",
+        *(f"  {sentence}" for _options, sentence in results.values()),
+        *describe_ways_out(config, old_settings, run_tags, samples_df, run_tag_samples),
+    ])
+
+def describe_results_of_another_quality(config, counts, run_tags, samples_df, run_tag_samples):
+    """Return the message for counts of unique reads in the results that were made with another min_mapping_quality.
+
+    counts comes from find_counts_of_another_quality. run_tags are the run tags of all selected samples.
+    """
+    old_settings = {run_tag: {"min_mapping_quality": quality} for run_tag, (_table, quality) in counts.items()}
+    return "\n".join([
+        f"ERROR: The unique counts in the results of these run tags were not made with the min_mapping_quality of this run: {join_names(counts)}.",
+        f"This run asks for min_mapping_quality {get_min_mapping_quality(config)}. The results hold these count tables:",
+        *(f"  {sentence}" for sentences in describe_counts_of_another_quality(counts).values() for sentence in sentences),
+        *describe_ways_out(config, old_settings, run_tags, samples_df, run_tag_samples),
+    ])
 
 def get_strand_table_names(run_tag, kind):
     """Return the names of the two count tables of the strand check and of their featureCounts summaries.

@@ -1,4 +1,4 @@
-"""Read from a count table with which strandedness featureCounts made it.
+"""Read from a count table with which strandedness and which mapping quality threshold featureCounts made it.
 
 featureCounts writes its command into the first line of each count table. The Snakefile uses
 this module for tables that an earlier run left in the processing folder or in the results
@@ -36,20 +36,36 @@ FIRST_LINE = re.compile(r'# Program:featureCounts v[^\s;"]+; Command:((?:"[^"]+"
 def read_count_strandedness(table_path):
     """Return the strandedness (0, 1 or 2) with which featureCounts made a count table.
 
-    Without the option -s featureCounts counts unstranded, which is strandedness 0. So the
-    whole first line must be a command as the counting rules write it: the options, then -o
-    with the table, then the alignments. Any other first line gives a ValueError.
+    Without the option -s featureCounts counts unstranded, which is strandedness 0.
+    """
+    return read_option(table_path, "-s", ("0", "1", "2"))
+
+
+def read_count_mapping_quality(table_path):
+    """Return the lowest mapping quality that featureCounts counted for a table.
+
+    Without the option -Q featureCounts counts every mapping quality, which is the threshold 0.
+    """
+    return read_option(table_path, "-Q", [str(value) for value in range(256)])
+
+
+def read_option(table_path, option, known_values):
+    """Return the value of an option in the first line of a count table as a number, or 0 when the option is not there.
+
+    A missing option has a meaning, so the whole first line must be a command as the counting rules
+    write it: the options, then -o with the table, then the alignments. Any other first line, and a
+    value that is not one of known_values, gives a ValueError.
     """
     with open(table_path, encoding="utf-8", errors="replace", newline="\n") as handle:
         line = FIRST_LINE.fullmatch(handle.readline())
-    strandedness = parse_strandedness(re.findall(r'"([^"]+)"', line.group(1))) if line else None
-    if strandedness is None:
+    options = parse_options(re.findall(r'"([^"]+)"', line.group(1))) if line else None
+    if options is None or options.get(option, "0") not in known_values:
         raise ValueError(f"The first line of {table_path} does not hold a whole featureCounts command.")
-    return strandedness
+    return int(options.get(option, "0"))
 
 
-def parse_strandedness(arguments):
-    """Return the strandedness of a featureCounts command, or None when a part of it is missing or not known"""
+def parse_options(arguments):
+    """Return {option: value} of a featureCounts command, or None when a part of it is missing or not known"""
     program, *left = arguments
     if os.path.basename(program) != "featureCounts":
         return None
@@ -73,7 +89,7 @@ def parse_strandedness(arguments):
     # because featureCounts itself reads such an argument as an option.
     if "-a" not in values or "-o" not in values or not left or any(name.startswith("-") for name in left):
         return None
-    return {"0": 0, "1": 1, "2": 2}.get(values.get("-s", "0"))
+    return values
 
 
 def get_main_count_tables(folder, run_tag, kind):

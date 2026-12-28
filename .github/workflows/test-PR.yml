@@ -112,6 +112,9 @@ jobs:
           echo "Checking that the workflow stops on processing files of other samples or settings..."
           python tests/test_strand/test_kept_processing.py
 
+          echo "Checking that no result mixes unique counts of different mapping quality thresholds..."
+          python tests/test_strand/test_count_threshold.py
+
           echo "Checking that strand_check completes the results of earlier runs..."
           python tests/test_strand/test_strand_resume.py
           python tests/test_strand/test_strand_copy.py
@@ -125,6 +128,10 @@ jobs:
           echo "Checking that no BAM file is removed and no CRAM file is replaced without a whole, checked CRAM file..."
           python tests/test_cram/test_cram_copy.py
           python tests/test_cram/test_cram_resume.py
+
+          echo "Checking that bowtie2_options is checked at the start and that no result mixes alignments with other options..."
+          python tests/test_bowtie2_options/test_bowtie2_settings.py
+          python tests/test_bowtie2_options/test_bowtie2_resume.py
 
           echo "Checking that the CRAM scripts remove only what they made..."
           python tests/test_cram/test_output_folders.py
@@ -148,6 +155,26 @@ jobs:
 
           echo "Running the strand test with strandedness 0, 1 and 2..."
           bash tests/test_strand/run_strand_test.sh --use-conda
+
+  bowtie2-options-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install Snakemake
+        uses: ./.github/actions/install-snakemake
+
+      - name: Test that bowtie2_options changes the alignment and the counts as expected on synthetic data
+        shell: bash -l {0}
+        run: |
+          # bash -l goes on after a command that fails, unless this line is here.
+          set -eo pipefail
+          source "${HOME}/conda/etc/profile.d/conda.sh"
+          conda activate snakemake
+
+          echo "Running the pipeline in local mode and in end-to-end mode..."
+          python tests/test_bowtie2_options/test_bowtie2_tools.py --use-conda
 
   cram-test:
     runs-on: ubuntu-latest

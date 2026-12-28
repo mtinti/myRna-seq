@@ -20,6 +20,8 @@ rule align_single_end:
         flag = get_processing_path("{sample}/alignment_single_complete.flag")
     params:
         genome_index = config["processing_genome_index"],  # Use the copied genome index
+        # The Snakefile has checked that a shell reads this text as plain words
+        bowtie2_options = config["bowtie2_options"],
         # Read group parameters
         rg_id = lambda wildcards: wildcards.sample,
         rg_sm = lambda wildcards: wildcards.sample,
@@ -103,7 +105,7 @@ rule align_single_end:
             echo "Running bowtie2 on {wildcards.sample}" >> {log}
             
             # Run alignment with bowtie2 with read group information
-            echo "Command: bowtie2 --very-sensitive-local -p {threads} -x {params.genome_index} \\
+            echo "Command: bowtie2 {params.bowtie2_options} -p {threads} -x {params.genome_index} \\
                      -U {input.r} \\
                      --rg-id '{params.rg_id}' \\
                      --rg 'SM:{params.rg_sm}' \\
@@ -112,7 +114,7 @@ rule align_single_end:
                      --rg 'PL:{params.rg_pl}'" >> {log}
             
             # Run with output captured to QC file
-            (bowtie2 --very-sensitive-local -p {threads} -x {params.genome_index} \\
+            (bowtie2 {params.bowtie2_options} -p {threads} -x {params.genome_index} \\
                      -U {input.r} \\
                      --rg-id '{params.rg_id}' \\
                      --rg 'SM:{params.rg_sm}' \\
@@ -121,7 +123,12 @@ rule align_single_end:
                      --rg 'PL:{params.rg_pl}' \\
                      2> {output.stats} | \\
              samtools view -bSu -@ {threads} | \\
-             samtools sort -@ {threads} -o {output.bam}) >> {log} 2>&1
+             samtools sort -@ {threads} -o {output.bam}) >> {log} 2>&1 || {{
+                # Snakemake removes the statistics file of a failed job, and the error message of bowtie2 is in it.
+                echo "ERROR: The alignment failed. Messages of bowtie2:" >> {log}
+                cat {output.stats} >> {log}
+                exit 1
+            }}
              
             # Check if BAM file was created successfully
             if [[ ! -s {output.bam} ]]; then

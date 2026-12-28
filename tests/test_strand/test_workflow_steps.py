@@ -41,7 +41,7 @@ def read_steps():
         for job in jobs.values():
             for step in job["steps"]:
                 commands = step.get("run", "")
-                if any(text in commands for text in ("snakemake --cores", "tests/test_strand/", "tests/test_cram/")):
+                if any(text in commands for text in ("snakemake --cores", "tests/test_strand/", "tests/test_cram/", "tests/test_bowtie2_options/")):
                     # GitHub uses bash -e when a step names no shell.
                     steps[f"{workflow}: {step['name']}"] = (step.get("shell", "bash -e {0}"), commands)
     return steps
@@ -62,7 +62,7 @@ def run_step(shell, commands, failing_call=0):
 
 def test_a_step_without_a_failure_runs_all_its_commands_and_succeeds():
     steps = read_steps()
-    assert len(steps) == 5, f"Expected 5 steps that run tests. Found {list(steps)}."
+    assert len(steps) == 6, f"Expected 6 steps that run tests. Found {list(steps)}."
     for name, (shell, commands) in steps.items():
         code, calls = run_step(shell, commands)
         assert code == 0, f"The step '{name}' fails although every command succeeds."
@@ -110,14 +110,15 @@ def test_the_parts_of_a_script_together_run_each_check_once():
             raise AssertionError(f"TEST_PART {wrong!r} was accepted.")
 
 
-def test_both_workflows_run_every_test_script_that_needs_no_pipeline_tools():
+def test_the_pull_request_workflow_runs_every_strand_script_that_needs_no_pipeline_tools():
     folder = os.path.join(REPOSITORY, "tests", "test_strand")
     scripts = [name for name in sorted(os.listdir(folder)) if name.startswith("test_") and name.endswith(".py")]
-    # run_strand_test.sh runs these two. The push workflow does not run that script, so it calls the first one itself.
-    for workflow, elsewhere in (("test-PR.yml", ("test_strand_settings.py", "test_strand_tools.py")), ("test_push.yml", ("test_strand_tools.py",))):
-        commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith(workflow))
-        missing = [name for name in scripts if name not in elsewhere and f"python tests/test_strand/{name}" not in commands]
-        assert not missing, f"{workflow} does not run {missing}."
+    commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith("test-PR.yml"))
+    # run_strand_test.sh runs these two.
+    missing = [name for name in scripts if name not in ("test_strand_settings.py", "test_strand_tools.py")
+               and f"python tests/test_strand/{name}" not in commands]
+    assert not missing, f"test-PR.yml does not run {missing}."
+    assert "bash tests/test_strand/run_strand_test.sh" in commands, "test-PR.yml does not run the strand test."
 
 
 def test_the_pull_request_workflow_runs_every_cram_script_that_needs_no_pipeline_tools():
@@ -129,6 +130,14 @@ def test_the_pull_request_workflow_runs_every_cram_script_that_needs_no_pipeline
                and f"python tests/test_cram/{name}" not in commands]
     assert not missing, f"test-PR.yml does not run {missing}."
     assert "bash tests/test_cram/run_cram_test.sh" in commands, "test-PR.yml does not run the CRAM test."
+
+
+def test_the_pull_request_workflow_runs_every_script_of_the_bowtie2_options():
+    folder = os.path.join(REPOSITORY, "tests", "test_bowtie2_options")
+    scripts = [name for name in sorted(os.listdir(folder)) if name.startswith("test_") and name.endswith(".py")]
+    commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith("test-PR.yml"))
+    missing = [name for name in scripts if f"python tests/test_bowtie2_options/{name}" not in commands]
+    assert scripts and not missing, f"test-PR.yml does not run {missing}."
 
 
 if __name__ == "__main__":

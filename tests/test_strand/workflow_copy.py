@@ -44,12 +44,16 @@ def read_type(sample):
     return "nanopore" if "NANOPORE" in sample else "paired" if "PAIRED" in sample else "single"
 
 
-def count_table(strandedness, text="new"):
-    """Return a placeholder count table with the first line that featureCounts writes"""
+def count_table(strandedness, text="new", quality=2):
+    """Return a placeholder count table with the first line that featureCounts writes.
+
+    quality is the threshold after -Q. The rules write -Q only for the table of unique reads. The placeholder
+    of the other table has it too, and the workflow does not read it there.
+    """
     option = f'"-s" "{strandedness}" ' if strandedness else ""
     return (
         '# Program:featureCounts v2.1.1; Command:"featureCounts" "-p" "-B" "-C" "-M" "-O" "--countReadPairs" '
-        f'{option}"-T" "2" "-t" "CDS" "-g" "gene_id" "-a" "genes.gtf" "-o" "counts.txt" "reads.bam" \n'
+        f'{option}"-T" "2" "-t" "CDS" "-g" "gene_id" "-Q" "{quality}" "-a" "genes.gtf" "-o" "counts.txt" "reads.bam" \n'
         f"Geneid\tChr\tStart\tEnd\tStrand\tLength\treads.bam\n{text}\tchr\t1\t9\t+\t9\t1\n"
     )
 
@@ -235,14 +239,14 @@ class WorkflowCopy:
         return [name for table in tables for name in (table, f"{table}.summary")] + ["strand_summary.tsv"]
 
     @staticmethod
-    def old_result(name, strandedness=0):
+    def old_result(name, strandedness=0, quality=2):
         """Return the text that finish writes into a main result: 'old', in a count table below its first line"""
-        return count_table(strandedness, "old") if "_counts_" in name else "old\n"
+        return count_table(strandedness, "old", quality) if "_counts_" in name else "old\n"
 
-    def finish(self, run_tag, kind="paired", strand=False, sample_marker=True, results="results", strandedness=0):
+    def finish(self, run_tag, kind="paired", strand=False, sample_marker=True, results="results", strandedness=0, quality=2):
         """Write the results of a finished run tag, with the text 'old' in every file"""
         for name in self.main_files(run_tag, kind):
-            self.put(f"{results}/{run_tag}/{name}", self.old_result(name, strandedness))
+            self.put(f"{results}/{run_tag}/{name}", self.old_result(name, strandedness, quality))
         if strand:
             for name in self.strand_files(run_tag, kind):
                 self.put(f"{results}/{run_tag}/strand/{name}")
@@ -253,7 +257,7 @@ class WorkflowCopy:
         """Write the project marker of a finished run"""
         self.put(f"{results}/copy_complete_all.txt", f"- Strand check: {strand_check}\n")
 
-    def keep_processing(self, run_tag, members, last_step="benchmarks", strand=False, strandedness=0, merged=None):
+    def keep_processing(self, run_tag, members, last_step="benchmarks", strand=False, strandedness=0, merged=None, quality=2):
         """Write the processing files of a run tag up to and including last_step, one of STEPS.
 
         merged are the members that the merge recorded, when they differ from the given members.
@@ -288,9 +292,9 @@ class WorkflowCopy:
                                   f"qc_{kind}_complete.flag"])
             put_all(run_tag, ["qc/example.txt", f"{run_tag}_all.bw", f"{run_tag}_unique.bw", f"coverage_{kind}_complete.flag"])
         if "count_all" in steps:
-            put_all(run_tag, [f"{run_tag}_counts_{kind}_all.txt"], count_table(strandedness))
+            put_all(run_tag, [f"{run_tag}_counts_{kind}_all.txt"], count_table(strandedness, quality=quality))
         if "count_unique" in steps:
-            put_all(run_tag, [f"{run_tag}_counts_{kind}_unique.txt"], count_table(strandedness))
+            put_all(run_tag, [f"{run_tag}_counts_{kind}_unique.txt"], count_table(strandedness, quality=quality))
             put_all(run_tag, [f"featurecounts_{kind}_complete.flag"])
         if "benchmarks" in steps:
             put_all(run_tag, [f"{run_tag}_rpkm_{kind}_all.txt", f"{run_tag}_rpkm_{kind}_unique.txt", f"rpkm_{kind}_complete.flag"])
