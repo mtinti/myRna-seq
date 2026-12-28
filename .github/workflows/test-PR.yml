@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/4", "2/4", "3/4", "4/4"]
+        part: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]
     env:
       TEST_PART: ${{ matrix.part }}
     steps:
@@ -138,6 +138,9 @@ jobs:
 
           echo "Checking that the CRAM scripts remove only what they made..."
           python tests/test_cram/test_output_folders.py
+
+          echo "Checking the job scripts for Slurm clusters..."
+          python tests/test_slurm/test_slurm_scripts.py
 
   strand-test:
     runs-on: ubuntu-latest

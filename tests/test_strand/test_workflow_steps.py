@@ -41,7 +41,7 @@ def read_steps():
         for job in jobs.values():
             for step in job["steps"]:
                 commands = step.get("run", "")
-                if any(text in commands for text in ("snakemake --cores", "tests/test_strand/", "tests/test_cram/", "tests/test_bowtie2_options/")):
+                if any(text in commands for text in ("snakemake --cores", "tests/test_strand/", "tests/test_cram/", "tests/test_bowtie2_options/", "tests/test_slurm/")):
                     # GitHub uses bash -e when a step names no shell.
                     steps[f"{workflow}: {step['name']}"] = (step.get("shell", "bash -e {0}"), commands)
     return steps
@@ -137,6 +137,14 @@ def test_the_pull_request_workflow_runs_every_script_of_the_bowtie2_options():
     scripts = [name for name in sorted(os.listdir(folder)) if name.startswith("test_") and name.endswith(".py")]
     commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith("test-PR.yml"))
     missing = [name for name in scripts if f"python tests/test_bowtie2_options/{name}" not in commands]
+    assert scripts and not missing, f"test-PR.yml does not run {missing}."
+
+
+def test_the_pull_request_workflow_runs_every_script_for_slurm():
+    folder = os.path.join(REPOSITORY, "tests", "test_slurm")
+    scripts = [name for name in sorted(os.listdir(folder)) if name.startswith("test_") and name.endswith(".py")]
+    commands = "\n".join(text for name, (_shell, text) in read_steps().items() if name.startswith("test-PR.yml"))
+    missing = [name for name in scripts if f"python tests/test_slurm/{name}" not in commands]
     assert scripts and not missing, f"test-PR.yml does not run {missing}."
 
 

@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Takes the place of apptainer in test_slurm_scripts.py. It runs commands on this machine, without a container.
+
+A dry run of Snakemake and every other command run as they are. A full run of Snakemake is replaced: this program
+reads the sample sheet and writes placeholder results. Each gene count is the number of samples in the sheet.
+STAND_IN_ANNOTATION is the text of the annotation in the results. With STAND_IN_FAILS=cram the program leaves the
+files of a failed CRAM check and ends with exit code 1. Each call is noted in the file CALLS.
+"""
+import csv
+import json
+import os
+import subprocess
+import sys
+
+arguments = sys.argv[1:]
+assert arguments.pop(0) == "exec", "Only apptainer exec has a stand-in."
+binds, folder = [], None
+while arguments[0].startswith("--"):
+    option = arguments.pop(0)
+    if option == "--cleanenv":
+        continue
+    value = arguments.pop(0)
+    if option == "--bind":
+        binds.append(value)
+    elif option == "--pwd":
+        folder = value
+    elif option == "--home":
+        os.environ["HOME"] = value
+    elif option == "--env":
+        name, _, text = value.partition("=")
+        os.environ[name] = text
+    else:
+        sys.exit(f"The stand-in of apptainer does not know the option {option}.")
+_image, *command = arguments
+os.chdir(folder)
+
+full_run = command[0] == "snakemake" and "--dry-run" not in command
+note = {"command": command, "binds": binds, "full_run": full_run}
+if full_run:
+    config = dict(word.split("=", 1) for word in command[command.index("--config") + 1:] if "=" in word)
+    reference = os.path.join(config["processing_dir"], "reference")
+    note["index"] = sorted(name for name in os.listdir(reference) if name.endswith(".bt2")) if os.path.isdir(reference) else []
+with open(os.environ["CALLS"], "a") as out:
+    out.write(json.dumps(note) + "\n")
+if not full_run:
+    os.execvp(command[0], command)
+
+
+def put(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as handle:
+        handle.write(text)
+
+
+sheet, results = config.get("samples_csv"), config.get("results_dir")
+if sheet is None:
+    # The script for one job leaves these two settings to the configuration file.
+    import yaml
+    with open(command[command.index("--configfile") + 1]) as handle:
+        settings = yaml.safe_load(handle)
+    sheet, results = settings["samples_csv"], settings["results_dir"]
+with open(sheet, newline="") as handle:
+    rows = list(csv.DictReader(handle))
+name = rows[0]["run_tag"] or rows[0]["sample_name"]
+if os.environ.get("STAND_IN_FAILS") == "cram":
+    put(f"{config['processing_dir']}/{name}/logs/cram_check.log", "The CRAM file failed its checks: read_count.\n")
+    put(f"{config['processing_dir']}/{name}/cram/cram_check.failed.tsv", "read_count\tfail\trecords: CRAM 10, BAM 12\n")
+    put(f"{config['processing_dir']}/{name}/cram/{name}.cram", "not whole")
+    sys.exit(1)
+target = f"{results}/{name}"
+for kind, option in (("all", ""), ("unique", '"-Q" "2" ')):
+    head = f'# Program:featureCounts v2.1.1; Command:"featureCounts" "-p" {option}"-a" "genes.gtf" "-o" "counts.txt" "reads.bam" \n'
+    put(f"{target}/{name}_counts_paired_{kind}.txt", f"{head}Geneid\tChr\tStart\tEnd\tStrand\tLength\treads.bam\ngene1\tchr\t1\t9\t+\t9\t{len(rows)}\n")
+    put(f"{target}/{name}_rpkm_paired_{kind}.txt", "gene1\t1\n")
+    put(f"{target}/{name}_{kind}.bw", "coverage\n")
+names = " ".join(row["sample_name"] for row in rows)
+put(f"{target}/copy_complete.txt", f"Results copied successfully for {name}\nRun tag group containing samples: {names}\n"
+                                   "Bowtie2 options of the alignment: --very-sensitive-local\n")
+put(f"{results}/annotation.gtf", os.environ.get("STAND_IN_ANNOTATION", "# made by the stand-in\nchr\tgene1\n"))
+put(f"{results}/copy_complete_all.txt", "All results have been copied\n")
