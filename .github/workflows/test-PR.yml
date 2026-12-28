@@ -118,6 +118,9 @@ jobs:
           echo "Checking that the counting and the last copy wait for the conversion of a GFF annotation..."
           python tests/test_strand/test_gff_annotation.py
 
+          echo "Checking that results never mix the counts of two annotations..."
+          python tests/test_strand/test_changed_annotation.py
+
           echo "Checking that strand_check completes the results of earlier runs..."
           python tests/test_strand/test_strand_resume.py
           python tests/test_strand/test_strand_copy.py

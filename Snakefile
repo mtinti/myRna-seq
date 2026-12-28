@@ -30,6 +30,7 @@ from sample_utils import (
     find_counts_of_another_quality,
     describe_counts_of_another_quality,
     describe_results_of_other_options,
+    describe_results_of_another_annotation,
     describe_results_of_another_quality,
     get_strand_table_names,
     find_broken_strand_folders,
@@ -51,8 +52,17 @@ from sample_utils import (
     describe_names_that_share_a_folder,
     get_sample_lines,
     shorten_path,
-    describe_finished_groups_of_other_samples
+    describe_finished_groups_of_other_samples,
+    find_counts_of_another_annotation,
+    make_annotation_check,
+    get_result_tables,
+    get_kept_tables,
+    make_kept_counts_again,
+    describe_kept_counts_of_finished_results,
+    get_staged_annotation,
+    AnnotationNotCopied,
 )
+from count_annotation import AnnotationNotRead
 from bowtie2_options import (
     validate_bowtie2_options,
     find_kept_alignments_of_other_options,
@@ -216,6 +226,44 @@ def stop_on_results_of_another_quality(run_tags):
     if counts:
         stop_workflow(describe_results_of_another_quality(config, counts, list(RUN_TAG_SAMPLES), SAMPLES_DF, RUN_TAG_SAMPLES))
 
+def stop_on_results_of_another_annotation(run_tags):
+    """Stop when the counts in the results of a run tag were made with another annotation than this run uses.
+
+    The start gives it the finished run tags too, as for the threshold. Without gffread the start reads a GFF
+    file from the conversion that an earlier run kept. When nothing proves that this conversion belongs to the
+    GFF file, Snakemake converts again, and the rule prepare_annotation then compares the results.
+    """
+    try:
+        counts = find_counts_of_another_annotation(ANNOTATION_CHECK, get_result_tables(config, run_tags, SAMPLES_DF, RUN_TAG_SAMPLES))
+    except AnnotationNotRead as error:
+        print(f"Note: The start did not compare the finished results with the annotation, because {error}. "
+              "If this run converts the annotation, it compares them after the conversion, before it counts reads or copies results. "
+              "If it does not, for example because all samples are finished, they are not compared. "
+              "To compare them at the start, make gffread available where you start Snakemake.")
+        return
+    if counts:
+        stop_workflow(describe_results_of_another_annotation(config, counts, list(RUN_TAG_SAMPLES), SAMPLES_DF, RUN_TAG_SAMPLES))
+
+def stop_on_kept_counts_for_finished_results(run_tag):
+    """Stop when a copy would replace finished results with kept counts that do not fit the annotation of this run.
+
+    check_results_to_replace in results.smk calls this function for a run tag that the user asks for by name. The
+    counts of a run tag to process are made again. No rule makes those of a finished run tag again.
+    """
+    if run_tag in EFFECTIVE_SAMPLES_TO_PROCESS:
+        return
+    try:
+        counts = find_counts_of_another_annotation(ANNOTATION_CHECK, get_kept_tables(config, [run_tag], SAMPLES_DF, RUN_TAG_SAMPLES))
+    except AnnotationNotRead as error:
+        folder = get_processing_path(run_tag)
+        reason = f"The workflow cannot compare the count tables in {folder} with this annotation, because {error}."
+    else:
+        if not counts:
+            return
+        table, gene, _number = counts[run_tag]
+        reason = f"The count table {table} was made with another annotation. For example, {gene} differs."
+    stop_workflow(describe_kept_counts_of_finished_results(config, run_tag, reason))
+
 def stop_on_kept_files(run_tags):
     """Stop when files of an earlier run in the processing folder do not fit the run tags.
 
@@ -237,6 +285,8 @@ def stop_on_kept_files(run_tags):
     if kept_quality:
         stop_workflow(describe_kept_counts(config, describe_counts_of_another_quality(kept_quality),
                                            f"min_mapping_quality {get_min_mapping_quality(config)}"))
+
+ANNOTATION_CHECK = make_annotation_check(config)
 
 # The checks of the samples and of earlier files run only in the main process. Snakemake reads this
 # file again in the process of some jobs, while other jobs replace the files that the checks read.
@@ -282,6 +332,8 @@ for sample in SAMPLES:
         EFFECTIVE_SAMPLES_TO_PROCESS.append(sample)
 
 if workflow.is_main_process:
+    # This check comes first. The ways out of the checks below then lead to no stop because of the annotation.
+    stop_on_results_of_another_annotation(list(RUN_TAG_SAMPLES))
     # Results of an earlier run that this run would replace. The rule all takes its run tags from
     # the same list. A target name can add a finished run tag, and check_results_to_replace in results.smk
     # checks that one. This check comes before those of the processing folder, because the user may
@@ -322,6 +374,11 @@ if workflow.is_main_process:
 try:
     ensure_directories_exist(config)
     copy_reference_files(config)
+    if workflow.is_main_process:
+        make_kept_counts_again(config, ANNOTATION_CHECK, EFFECTIVE_SAMPLES_TO_PROCESS, SAMPLES_DF, RUN_TAG_SAMPLES)
+except AnnotationNotCopied as e:
+    # The processing folder can hold another annotation, and the rules would count with it.
+    stop_workflow(str(e))
 except Exception as e:
     print(f"Error during initialization: {str(e)}")
     # Set default paths if there was an error
@@ -329,21 +386,9 @@ except Exception as e:
         fasta_name = os.path.splitext(os.path.basename(config["reference_fasta"]))[0]
         config["processing_genome_index"] = os.path.join(config['processing_dir'], 'reference', fasta_name)
     if "processing_annotation_source" not in config:
-        config["processing_annotation_source"] = os.path.join(
-            config['processing_dir'], 'reference', os.path.basename(config["gtf_file"])
-        )
+        config["processing_annotation_source"] = get_staged_annotation(config)[0]
     if "processing_gtf_file" not in config:
-        gtf_basename = os.path.basename(config["gtf_file"])
-        annotation_stem, annotation_ext = os.path.splitext(gtf_basename)
-        if annotation_stem.endswith(".gff"):
-            annotation_stem = os.path.splitext(annotation_stem)[0]
-        if annotation_ext.lower() in (".gff", ".gff3"):
-            derived_gtf = f"{annotation_stem}.gtf"
-        else:
-            derived_gtf = gtf_basename
-        config["processing_gtf_file"] = os.path.join(
-            config['processing_dir'], 'reference', derived_gtf
-        )
+        config["processing_gtf_file"] = get_staged_annotation(config)[1]
     if "processing_reference_fasta" not in config:
         config["processing_reference_fasta"] = os.path.join(
             config['processing_dir'], 'reference', os.path.basename(config["reference_fasta"]) or "reference.fa"

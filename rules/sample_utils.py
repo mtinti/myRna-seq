@@ -1,6 +1,7 @@
 """
 Utility functions for sample handling in the RNA-seq pipeline.
 """
+import filecmp
 import gzip
 import os
 import pandas as pd
@@ -9,8 +10,10 @@ import shutil
 import stat
 
 from bowtie2_options import find_kept_alignments_of_other_options, find_results_of_other_options, get_folders_to_move, get_names
+from count_annotation import AnnotationCheck, AnnotationNotRead, is_gff, read_annotation_genes, read_gtf_genes
 from count_strandedness import (
     MISSING, UNCLEAR, describe_count_table, find_count_table_problems, get_main_count_tables, read_count_mapping_quality, read_main_count_tables,
+    read_table_options,
 )
 from cram_results import (
     NO_SUM, SAMPLES_FILE, find_finished_cram_problems, find_results_cram_problem, find_samples_with_other_reads, get_cram_names, parse_samples, read_cram_samples,
@@ -28,6 +31,74 @@ def ensure_directories_exist(config):
     os.makedirs(os.path.join(config['processing_dir'], 'reference'), exist_ok=True)
     
     print(f"Created directory structure at {config['processing_dir']} and {config['results_dir']}")
+
+class AnnotationNotCopied(Exception):
+    """The annotation could not be copied to the processing folder"""
+
+def replace_copy(source, target):
+    """Copy a file with its time over an older copy, also when that copy is write-protected"""
+    part = f"{target}.part"
+    # A stopped copy can leave this file, write-protected as its source.
+    if os.path.lexists(part):
+        os.remove(part)
+    shutil.copy2(source, part)
+    os.replace(part, target)
+
+def get_staged_annotation(config):
+    """Return the paths in the processing folder of the copied annotation and of the GTF file that the rules read.
+
+    Both are the same file for a GTF annotation. The converted copy of a GFF file lies in a folder with the name of
+    the GFF file. So neither a supplied GTF file nor another GFF file can have the path of the converted copy.
+    """
+    folder = os.path.join(config["processing_dir"], "reference")
+    name = os.path.basename(config["gtf_file"])
+    source = os.path.join(folder, name)
+    if not is_gff(name):
+        return source, source
+    stem = os.path.splitext(name)[0]
+    if stem.endswith(".gff"):
+        stem = os.path.splitext(stem)[0]
+    return source, os.path.join(folder, "converted", name, f"{stem}.gtf")
+
+def get_annotation_flag(gtf_path):
+    """Return the path of the file that the rule prepare_annotation writes after its last check of the GTF file"""
+    return os.path.join(os.path.dirname(gtf_path), ".annotation_validated")
+
+def find_usable_conversion(config):
+    """Return the converted copy of the GFF file in the settings, or None when nothing proves that it belongs to that file.
+
+    The copied GFF file gets the current time whenever its content changes. So a conversion that is not older than
+    the copy was made from it.
+    """
+    source, converted = get_staged_annotation(config)
+    try:
+        if not filecmp.cmp(os.path.expanduser(config["gtf_file"]), source, shallow=False):
+            return None
+        oldest = min(os.path.getmtime(path) for path in (converted, get_annotation_flag(converted)))
+        return converted if oldest >= os.path.getmtime(source) else None
+    except OSError:
+        return None
+
+def stage_annotation(config, make_again=False):
+    """Copy the annotation in the settings to the processing folder when the folder does not hold the same content.
+
+    A replaced copy gets the current time, whatever the file times are. Snakemake then makes everything again that was
+    made from the annotation. make_again does this for the same content too. The first copy keeps the time of its source.
+    """
+    source, target = config["gtf_file"], config["processing_annotation_source"]
+    try:
+        is_new = not os.path.exists(target)
+        if is_new or make_again or not filecmp.cmp(source, target, shallow=False):
+            print(f"Copying annotation file from {source} to {target}")
+            replace_copy(source, target)
+            if not is_new:
+                os.utime(target)
+    except OSError as error:
+        raise AnnotationNotCopied(
+            f"ERROR: Cannot copy the annotation {source} to {target}: {error.strerror or error}. The workflow stopped before the first job. "
+            f"Check that you can read the annotation and write to {os.path.dirname(target)}, and that the disk has free space. "
+            "Then run the workflow again."
+        ) from error
 
 def copy_reference_files(config):
     """Copy reference FASTA and GTF files to the processing directory."""
@@ -47,16 +118,7 @@ def copy_reference_files(config):
     target_fasta = os.path.join(target_dir, fasta_basename)
     target_genome_base = os.path.join(target_dir, fasta_stem)
 
-    annotation_basename = os.path.basename(src_gtf_file)
-    annotation_stem, annotation_ext = os.path.splitext(annotation_basename)
-    if annotation_stem.endswith(".gff"):
-        annotation_stem = os.path.splitext(annotation_stem)[0]
-
-    target_annotation_source = os.path.join(target_dir, annotation_basename)
-    if annotation_ext.lower() in (".gff", ".gff3"):
-        target_gtf_file = os.path.join(target_dir, f"{annotation_stem}.gtf")
-    else:
-        target_gtf_file = target_annotation_source
+    target_annotation_source, target_gtf_file = get_staged_annotation(config)
 
     config["processing_reference_fasta"] = target_fasta
     config["processing_genome_index"] = target_genome_base
@@ -78,20 +140,7 @@ def copy_reference_files(config):
         except Exception as e:
             print(f"Warning: Failed to copy FASTA file {src_fasta}: {e}")
 
-    # Copy annotation if it doesn't exist or if source is newer
-    needs_annotation_copy = False
-    if not os.path.exists(target_annotation_source):
-        needs_annotation_copy = True
-    elif os.path.getmtime(src_gtf_file) > os.path.getmtime(target_annotation_source):
-        needs_annotation_copy = True
-        print(f"Source annotation is newer than cached copy, updating...")
-
-    if needs_annotation_copy:
-        print(f"Copying annotation file from {src_gtf_file} to {target_annotation_source}")
-        try:
-            shutil.copy2(src_gtf_file, target_annotation_source)
-        except Exception as e:
-            print(f"Warning: Failed to copy annotation file: {e}")
+    stage_annotation(config)
 
 def create_sample_directories(config, sample_name):
     """Create the necessary directory structure for a specific sample"""
@@ -772,6 +821,98 @@ def find_kept_folders_that_do_not_fit(config, run_tags, samples_df, run_tag_samp
                     *find_counts_of_another_quality(config, config['processing_dir'], run_tags, *sheet)):
         found.setdefault(run_tag, []).append(os.path.join(config['processing_dir'], str(run_tag)))
     return found
+
+def make_annotation_check(config, gtf_path=None):
+    """Return the AnnotationCheck for the annotation in the settings, or for its converted copy gtf_path"""
+    features = (config["feature_type"], config["attribute_type"])
+    if gtf_path:
+        return AnnotationCheck(lambda: read_gtf_genes(gtf_path, *features))
+    return AnnotationCheck(lambda: read_annotation_genes(os.path.expanduser(config["gtf_file"]), *features, find_usable_conversion(config)))
+
+def find_counts_of_another_annotation(check, tables):
+    """Return {run tag: (table, a gene that differs, number of such genes)} for tables that do not fit the annotation.
+
+    check comes from make_annotation_check. tables is {run tag: paths of count tables}.
+    """
+    found = {}
+    for run_tag, paths in tables.items():
+        for table in paths:
+            difference = check.find_difference(table)
+            if difference:
+                found[run_tag] = (table, *difference)
+                break
+    return found
+
+def get_result_tables(config, run_tags, samples_df, run_tag_samples):
+    """Return {run tag: paths of the two main count tables in the results}"""
+    return {run_tag: get_main_count_tables(os.path.join(config["results_dir"], str(run_tag)), run_tag,
+                                           get_count_table_kind(run_tag, samples_df, run_tag_samples)) for run_tag in run_tags}
+
+def get_kept_tables(config, run_tags, samples_df, run_tag_samples):
+    """Return {run tag: paths of the count tables in the processing folder that this run can publish}"""
+    tables = {}
+    for run_tag in run_tags:
+        folder = os.path.join(config["processing_dir"], str(run_tag))
+        kind = get_count_table_kind(run_tag, samples_df, run_tag_samples)
+        tables[run_tag] = get_main_count_tables(folder, run_tag, kind)
+        if config["strand_check"]:
+            tables[run_tag] += [os.path.join(folder, "strand", name) for name in get_strand_table_names(run_tag, kind) if name.endswith(".txt")]
+    return tables
+
+def make_kept_counts_again(config, check, run_tags, samples_df, run_tag_samples):
+    """Let Snakemake make the kept counts of these run tags again when they do not fit the annotation or cannot be compared.
+
+    Snakemake makes a table that is older than the copied annotation again in any case. So only newer tables count here,
+    and the good counts of other samples are not made again at each start.
+    """
+    copied = os.path.getmtime(config["processing_annotation_source"])
+    tables = {run_tag: [table for table in paths if os.path.exists(table) and os.path.getmtime(table) >= copied]
+              for run_tag, paths in get_kept_tables(config, run_tags, samples_df, run_tag_samples).items()}
+    try:
+        make_again = bool(find_counts_of_another_annotation(check, tables))
+    except AnnotationNotRead:
+        make_again = True
+    if make_again:
+        stage_annotation(config, make_again=True)
+
+def describe_kept_counts_of_finished_results(config, run_tag, reason):
+    """Return the message for a finished run tag whose kept counts must not replace its results. reason is a sentence."""
+    return "\n".join([
+        f"ERROR: Cannot copy the results of {run_tag} again from the processing folder.",
+        f"This run counts {config['feature_type']} by {config['attribute_type']} of {config['gtf_file']}. {reason}",
+        f"The workflow stopped before the first job, and the finished results in {os.path.join(config['results_dir'], str(run_tag))} stay as they are. "
+        "To make them again, move this folder aside and run the workflow again. The workflow then counts again.",
+    ])
+
+def describe_results_of_another_annotation(config, counts, run_tags, samples_df, run_tag_samples, started=False):
+    """Return the message for results whose counts were made with another annotation than this run uses.
+
+    counts comes from find_counts_of_another_annotation. run_tags are the run tags of all selected samples.
+    started tells that the first jobs have run already.
+    """
+    sheet = (samples_df, run_tag_samples)
+    sentences, old_annotations = [], []
+    for run_tag, (table, gene, number) in counts.items():
+        options = read_table_options(table)
+        old = {"gtf_file": os.path.basename(options["-a"]), "feature_type": options.get("-t", "exon"), "attribute_type": options.get("-g", "gene_id")}
+        if old not in old_annotations:
+            old_annotations.append(old)
+        sentences.append(f"  {table}: {number} {'gene differs' if number == 1 else 'genes differ'}, for example {gene}.")
+    first, *other_ways = describe_ways_out(config, dict.fromkeys(counts), run_tags, *sheet)
+    if started:
+        first = "The workflow stopped before it counted reads, and the results stay as they are. You can go on in one of these ways:"
+    ways = []
+    for old in old_annotations:
+        name = old.pop("gtf_file")
+        changed = [f"{key} to {value}" for key, value in old.items() if str(config[key]) != value]
+        # The table names the converted copy of a GFF file.
+        ways.append(f"  - Set {' and '.join(['gtf_file to the annotation of these results', *changed])}. In the processing folder it had the name "
+                    f"{name}. The workflow then keeps the results that fit it.")
+    return "\n".join([
+        f"ERROR: The counts in the results of these run tags were not made with the annotation of this run: {join_names(counts)}.",
+        f"This run counts {config['feature_type']} by {config['attribute_type']} of {config['gtf_file']}. These count tables hold other genes or other positions:",
+        *sentences, first, *ways, *other_ways,
+    ])
 
 def describe_ways_out(config, old_settings, run_tags, samples_df, run_tag_samples):
     """Return the lines that say how to go on when finished results do not fit the settings.

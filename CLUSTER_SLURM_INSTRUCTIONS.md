@@ -305,7 +305,7 @@ relative to the folder you submit from. The script binds the folders of the FAST
 of the reference into the container, so the array needs no `BIND`.
 
 **Another setting for finished samples.** When you turn on `write_cram` or `strand_check`, or
-change `bowtie2_options` or `min_mapping_quality`, a task whose result folder exists stops
+change `bowtie2_options`, `min_mapping_quality` or the annotation, a task whose result folder exists stops
 and says what does not fit. The array never adds to a result folder and never replaces one.
 Set a new `RESULTS_DIR`, or move the old result folders aside, and submit again. Each sample
 then starts from its FASTQ files.

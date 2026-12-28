@@ -5,6 +5,7 @@
 
 Each check asks Snakemake for the graph of the planned jobs and runs none of them. So the checks need no pipeline tools.
 """
+import os
 import re
 import sys
 
@@ -59,7 +60,10 @@ def test_finished_results_are_not_counted_again_with_a_gff_file():
         for sample in (NANOPORE, PAIRED):
             copy.finish(sample, "paired" if read_type(sample) == "paired" else "single")
         copy.finish_project()
-        run = copy.dry_run(sheet=copy.write_sheet({NANOPORE: "", PAIRED: ""}), more_config={"gtf_file": "annotation.gff"})
+        # The start converts the annotation and compares it with the counts. A script takes the place of gffread.
+        os.chmod(copy.put("programs/gffread", '#!/bin/bash\ncp tests/test_strand/genome/strand_annotation.gtf "$4"\n'), 0o755)
+        run = copy.dry_run(sheet=copy.write_sheet({NANOPORE: "", PAIRED: ""}), more_config={"gtf_file": "annotation.gff"},
+                           programs=copy.path("programs"))
         assert run.code == 0, run.tail()
         repeated = [rule for rule in run.jobs if rule.startswith("featurecounts_") or rule == "prepare_annotation"]
         assert not repeated, f"The workflow plans {repeated} for finished results."

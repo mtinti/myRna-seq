@@ -515,6 +515,28 @@ new folders, or move the named folders aside. The workflow reads the threshold f
 of an earlier version. When it cannot read that line in the results of a finished sample, for example
 because another program saved the table, it cannot compare the threshold and skips the sample.
 
+### Changing the Annotation
+
+The workflow stops at the start when the counts in the results of a selected sample or merged group were
+made with another annotation. This also holds for samples that it would skip. Otherwise one results folder
+would hold counts of two annotations. The message names the run tags, a gene that differs, and the ways to go
+on: use the old annotation, use a new `results_dir`, or move the named folders aside.
+
+The workflow compares the genes and the positions of their features with the count tables, where
+featureCounts writes them. So the check also works for results of an earlier version, and it sees another
+`feature_type` or `attribute_type` too. A new comment or a changed description in the annotation stops nothing.
+Kept counts of another annotation in the processing folder are made again, without a new alignment.
+When you ask for a finished sample by name, for example with `--force`, such kept counts stop the workflow
+instead, and the finished results stay as they are.
+
+To compare a GFF file, the start needs `gffread`. It can be missing there, for example when Snakemake installs
+the tools of each rule with conda. The start then reads the conversion that an earlier run kept in the
+processing folder, if that run converted the same GFF file. Otherwise the start prints a note, and the workflow
+converts the file, compares the results and makes kept counts again before it copies results. When all samples
+are finished, the workflow converts nothing, and the results are not compared.
+
+The check covers the samples of this run. It does not read the results of other samples in the same folder.
+
 ### Strand of the Library
 
 Two settings control how featureCounts uses the strand of a read. Both are optional. A

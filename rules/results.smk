@@ -56,6 +56,7 @@ def check_results_to_replace(wildcards):
         stop_on_cram_files_to_keep([wildcards.run_tag], asked_by_name=True)
         stop_on_results_of_more_samples([wildcards.run_tag], asked_by_name=True)
         stop_on_kept_files([wildcards.run_tag])
+        stop_on_kept_counts_for_finished_results(wildcards.run_tag)
     return []
 
 # Rule to copy final results to the results directory
