@@ -53,7 +53,7 @@ rule align_nanopore:
         echo "Using preset: {params.preset}" >> {log}
         echo "Genome FASTA: {params.reference_fasta}" >> {log}
 
-        minimap2 -ax splice -uf -k14 -G 10000 -t 24 -t {threads} \
+        minimap2 -ax splice -uf -k14 -G 10000 -t {threads} \
             {params.reference_fasta} {input.r} 2> {output.stats} | \
             samtools view -bSu -@ {threads} | \
             samtools sort -@ {threads} -o {output.bam} >> {log} 2>&1
