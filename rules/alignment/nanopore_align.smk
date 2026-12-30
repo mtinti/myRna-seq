@@ -22,14 +22,12 @@ rule align_nanopore:
         stats = get_processing_path("{sample}/qc/minimap2/{sample}.minimap2_stats.txt"),
         flag = get_processing_path("{sample}/alignment_single_complete.flag")
     params:
-        preset = config.get("nanopore_preset", "map-ont"),
-        genome_index = config["processing_genome_index"],
+        # The options for spliced alignment of reads on the strand of the transcript. No setting changes them.
+        minimap2_options = "-ax splice -uf -k14 -G 10000",
         reference_fasta = get_reference_fasta(),
-        rg_id = lambda wc: wc.sample,
-        rg_sm = lambda wc: wc.sample,
-        rg_lb = lambda wc: f"{wc.sample}_lib",
-        rg_pu = lambda wc: f"{wc.sample}_unit",
-        rg_pl = "ONT"
+        # The read group has the fields of the bowtie2 rules, with the platform ONT. minimap2 reads the
+        # two characters backslash and t as a tab.
+        read_group = lambda wc: f"@RG\\tID:{wc.sample}\\tSM:{wc.sample}\\tLB:{wc.sample}_lib\\tPU:{wc.sample}_unit\\tPL:ONT"
     log:
         get_processing_path("{sample}/logs/alignment_nanopore.log")
     benchmark:
@@ -50,10 +48,10 @@ rule align_nanopore:
 
         echo "Aligning nanopore reads for {wildcards.sample}" > {log}
         echo "Input FASTQ: {input.r}" >> {log}
-        echo "Using preset: {params.preset}" >> {log}
         echo "Genome FASTA: {params.reference_fasta}" >> {log}
+        echo "Command: minimap2 {params.minimap2_options} -t {threads} -R '{params.read_group}' {params.reference_fasta} {input.r}" >> {log}
 
-        minimap2 -ax splice -uf -k14 -G 10000 -t {threads} \
+        minimap2 {params.minimap2_options} -t {threads} -R '{params.read_group}' \
             {params.reference_fasta} {input.r} 2> {output.stats} | \
             samtools view -bSu -@ {threads} | \
             samtools sort -@ {threads} -o {output.bam} >> {log} 2>&1

@@ -125,6 +125,9 @@ jobs:
           python tests/test_strand/test_strand_resume.py
           python tests/test_strand/test_strand_copy.py
 
+          echo "Checking the minimap2 command for nanopore reads..."
+          python tests/test_strand/test_nanopore_command.py
+
           echo "Checking that the test scripts remove only what they made..."
           python tests/test_strand/test_output_folders.py
 

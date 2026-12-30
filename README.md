@@ -344,9 +344,10 @@ Each download touches a `.download_complete` file to signal that the FASTQ files
 
 **Nanopore data:**
 - Tool: minimap2
-- Preset: `map-ont` (configurable via `nanopore_preset`)
-- Options: `-ax splice -uf -k14 -G 10000` (splice-aware alignment)
-- Read groups: Platform set to "ONT"
+- Options: `-ax splice -uf -k14 -G 10000` (spliced alignment of reads on the strand of the transcript). No setting
+  changes these options. Earlier versions had a setting `nanopore_preset` that the workflow never used. A config
+  file that still holds it works as before.
+- Read groups: one per sample, with the same fields as for Illumina data and the platform `ONT`
 
 ## Configuration
 
@@ -381,7 +382,6 @@ strandedness: 0        # 0 unstranded, 1 read on the strand of the transcript, 2
 strand_check: false    # true: also count with -s 1 and -s 2 and write a strand summary
 
 # Nanopore-specific settings
-nanopore_preset: "map-ont"        # Minimap2 preset
 cores_nanopore_align: 8           # CPU cores for nanopore alignment
 mem_nanopore_align: 16000         # Memory for nanopore alignment (MB)
 

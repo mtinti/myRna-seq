@@ -48,8 +48,8 @@ strandedness: 0
 # reads with -s 1 and with -s 2 and writes strand/strand_summary.tsv with a call for the library
 strand_check: False
 
-# Nanopore-specific settings
-nanopore_preset: "map-ont"        # Minimap2 preset for nanopore
+# Nanopore-specific settings. minimap2 aligns with the options -ax splice -uf -k14 -G 10000.
+# No setting changes these options.
 cores_nanopore_align: 8           # Cores for nanopore alignment
 mem_nanopore_align: 16000         # Memory for nanopore alignment (MB)
 
