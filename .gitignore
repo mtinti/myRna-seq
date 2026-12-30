@@ -4,9 +4,11 @@ reference/*/*.fa.fai
 reference/*/*.gtf
 reference/*/*.bt2
 reference/*/*.mmi
+reference/*/REFERENCE.md5
 
 # Run folders
 logs/slurm/
+download_slots/
 results*/
 processing/
 
