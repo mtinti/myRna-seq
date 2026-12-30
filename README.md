@@ -319,7 +319,8 @@ sample_name,read_type,source_type,file_path_1,file_path_2,checksum_1,checksum_2
 MySRA,paired,sra_paired,SRR12345678,,,
 ```
 
-SRA reads are downloaded with `fasterq-dump`, reformatted, and gzipped before entering the standard workflow.
+SRA reads are downloaded with `fasterq-dump`, reformatted, and packed with `bgzip` before entering the standard workflow.
+`bgzip` writes gzip files and uses the cores of `cores_fastp`.
 Each download touches a `.download_complete` file to signal that the FASTQ files are fully written before validation and further processing.
 
 ## Processing Differences by Data Type
@@ -710,7 +711,7 @@ reads each of these files once more.
 - When the sample sheet gives another sum in `checksum_1` or `checksum_2`, the processing folder
   holds other reads than the sheet lists. The workflow stops, and the BAM file stays.
 - For a sample from SRA the sum is that of the unpacked reads (`gzip -dc file.fastq.gz | md5sum`).
-  Each run packs the downloaded reads itself, and the packed files of two runs differ.
+  Each run packs the downloaded reads itself, and the packed files of two runs can differ.
 - A `-` in the list comes from an earlier version, which wrote it when the sheet gave no sum. The
   workflow then cannot tell which reads the CRAM file holds, and does not replace the file.
 

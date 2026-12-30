@@ -87,13 +87,22 @@ rule gzip_sra_fastq:
     output:
         r1 = get_processing_path("{sample}/{sample}_R1.fastq.gz"),
         r2 = get_processing_path("{sample}/{sample}_R2.fastq.gz")
-    threads: 4
+    # fastp reads the packed files next, so the step gets the cores of fastp.
+    threads:
+        config.get("cores_fastp", 4)
     conda:
-        "../../envs/core.yaml"
+        # bgzip comes with htslib, which this environment installs together with samtools.
+        "../../envs/samtools.yaml"
     singularity:
         config.get("singularity_image", "")
     shell:
         """
-        gzip -c {input.r1} > {output.r1}
-        gzip -c {input.r2} > {output.r2}
+        # bgzip packs with all threads of the rule, and gzip packs with one. fastp and gzip read the files of both.
+        pack() {{
+            bgzip -@ {threads} -c "$1" > "$2" && return
+            echo "bgzip did not finish $2. It gives no reason when the disk is full. Check the free space of the folder $(dirname "$2")." >&2
+            return 1
+        }}
+        pack {input.r1} {output.r1}
+        pack {input.r2} {output.r2}
         """

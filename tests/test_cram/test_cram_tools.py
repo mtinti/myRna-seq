@@ -16,7 +16,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 # Keep the repository free of __pycache__ files written by this script.
 sys.dont_write_bytecode = True
@@ -222,23 +221,43 @@ def test_the_list_of_samples_holds_the_md5_sums_of_the_reads_that_were_aligned_n
             assert sorted(sums) == sorted(row.split(",")[5] for row in copy.read("other.csv").splitlines()[1:] if "CRAM_MERGED_" in row), folder
 
 
+SRA_FOLDER = "sra_processing/FROM_SRA"
+
+
+def write_sra_sheet(copy):
+    # The two md5 sums in the sheet belong to other files. The workflow does not use them for reads from SRA.
+    copy.put("sra.csv", "sample_name,read_type,source_type,file_path_1,file_path_2,checksum_1,checksum_2,run_tag\n"
+                        f"FROM_SRA,paired,sra_paired,RUN_1,,{'1' * 32},{'2' * 32},\n")
+
+
+def sra_download(reads):
+    """Return a bash function that takes the place of fasterq-dump and unpacks two read files of the CRAM test"""
+    return ("fasterq-dump() { " + " ".join(f"gzip -dc tests/test_cram/reads/{reads}_R{mate}.fastq.gz > {SRA_FOLDER}/sra_download/RUN_1_{mate}.fastq;"
+                                           for mate in (1, 2)) + " }")
+
+
+def reads_with_sra_headers(copy, reads, mate):
+    """Return the reads of a file of the CRAM test with the header lines that the workflow writes for reads from SRA"""
+    with gzip.open(copy.path(f"tests/test_cram/reads/{reads}_R{mate}.fastq.gz"), "rt") as handle:
+        lines = handle.read().splitlines()
+    return "".join(f"@1_{number // 4 + 1} READ/{mate}\n" if number % 4 == 0 else f"{line}\n" for number, line in enumerate(lines))
+
+
 def test_a_second_download_of_the_same_sra_reads_gives_the_same_list_of_samples():
     with BASE.duplicate() as copy:
-        # The two md5 sums in the sheet belong to other files. The workflow does not use them for reads from SRA.
-        copy.put("sra.csv", "sample_name,read_type,source_type,file_path_1,file_path_2,checksum_1,checksum_2,run_tag\n"
-                            f"FROM_SRA,paired,sra_paired,RUN_1,,{'1' * 32},{'2' * 32},\n")
+        write_sra_sheet(copy)
 
         def download(reads):
-            folder = "sra_processing/FROM_SRA/sra_download"
-            tool = "fasterq-dump() { " + " ".join(f"gzip -dc tests/test_cram/reads/{reads}_R{mate}.fastq.gz > {folder}/RUN_1_{mate}.fastq;" for mate in (1, 2)) + " }"
-            return run(copy, sample=None, sheet="sra.csv", processing="sra_processing", results="sra_results", cleanup=True, hook=("fasterq-dump", tool))
+            return run(copy, sample=None, sheet="sra.csv", processing="sra_processing", results="sra_results", cleanup=True,
+                       hook=("fasterq-dump", sra_download(reads)))
 
         first = download("cram_A")
         assert first.code == 0, first.tail()
         lists = [copy.read("sra_results/FROM_SRA/cram_samples.txt")]
-        assert re.fullmatch(r"FROM_SRA\t[0-9a-f]{32}\t[0-9a-f]{32}\n", lists[0]) and "1" * 32 not in lists[0], lists[0]
+        # The sums are those of the reads in the packed files, so these files hold every downloaded read.
+        expected = "FROM_SRA\t" + "\t".join(md5(reads_with_sra_headers(copy, "cram_A", mate)) for mate in (1, 2)) + "\n"
+        assert lists[0] == expected, f"The list is {lists[0]!r}. The downloaded reads give {expected!r}."
         os.remove(copy.path("sra_results/FROM_SRA/copy_complete.txt"))
-        time.sleep(1.1)  # gzip writes the time into the packed file, in seconds
         again = download("cram_A")
         assert again.code == 0, again.tail()
         lists.append(copy.read("sra_results/FROM_SRA/cram_samples.txt"))
@@ -248,6 +267,31 @@ def test_a_second_download_of_the_same_sra_reads_gives_the_same_list_of_samples(
         stopped = download("cram_B")
         assert stopped.code == 1 and "sra_results/FROM_SRA/FROM_SRA.cram holds other reads of FROM_SRA than" in stopped.text, stopped.tail()
         check_cram_of_the_results(copy, "sra_results", "FROM_SRA", 244)
+
+
+def test_a_packing_of_sra_reads_that_stops_part_way_fails_the_run_and_the_next_run_packs_the_reads_whole():
+    with BASE.duplicate() as copy:
+        write_sra_sheet(copy)
+        packed = [f"{SRA_FOLDER}/FROM_SRA_R{mate}.fastq.gz" for mate in (1, 2)]
+
+        def pack(commands=""):
+            return run(copy, *packed, sample=None, sheet="sra.csv", processing="sra_processing", hook=("", f"{sra_download('cram_A')}\n{commands}"))
+
+        for mate in (1, 2):
+            # bgzip writes the start of the packed file of one mate and then fails.
+            cut = ('bgzip() {\n'
+                   f'    if [[ "$*" == *_{mate}.fq* ]]; then {{ command bgzip "$@" | head -c 100; }} || true; return 1; fi\n'
+                   '    command bgzip "$@"\n}')
+            stopped = pack(cut)
+            assert stopped.code == 1 and stopped.says(f"bgzip did not finish {packed[mate - 1]}. It gives no reason when the disk is full. "
+                                                      f"Check the free space of the folder {SRA_FOLDER}."), stopped.tail()
+            left = [path for path in packed if copy.exists(path)]
+            assert not left, f"The failed step left {left}."
+        again = pack()
+        assert again.code == 0 and again.jobs == {"gzip_sra_fastq": 1}, again.tail()
+        for mate, path in zip((1, 2), packed):
+            with gzip.open(copy.path(path), "rt") as handle:
+                assert handle.read() == reads_with_sra_headers(copy, "cram_A", mate), f"{path} does not hold the downloaded reads."
 
 
 def test_a_bam_file_whose_index_cannot_be_read_fails_the_check():
