@@ -1,0 +1,96 @@
+gene_id	share_of_own_reads_that_count	reason
+gene-Tb427.BES10.2	0.195	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES122.5	0.142	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count. Most reads of BES122.5 count for BES122.8, and most reads of BES122.8 count for BES122.5. Use the sum of the two genes.
+gene-Tb427.BES122.8	0.163	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count. Most reads of BES122.5 count for BES122.8, and most reads of BES122.8 count for BES122.5. Use the sum of the two genes.
+gene-Tb427.BES126.1	0.043	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES126.14	0.088	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES126.7	0.003	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES126.8	0.128	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES126.9	0.193	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES129.10	0.039	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES129.2	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES129.3	0.079	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES129.4	0.172	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES129.5	0.069	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES129.9	0.082	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES15.1	0.075	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES28.1	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count. The place of this gene in the Tb427v12 genome is not clear.
+gene-Tb427.BES28.4	0.141	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES28.5	0.165	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES28.8	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES29.1	0.045	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.13	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.14	0.005	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.15	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.17	0.016	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.18	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.19	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.2	0.121	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.3	0.048	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.4	0.106	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.6	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.7	0.036	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.8	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES40.9	0.091	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES51.1	0.038	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES56.1	0.111	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES56.10	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES56.11	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES56.12	0.131	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES56.6	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES56.7	0.003	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES56.8	0.074	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count. Many reads fit a copy in BES1 equally well.
+gene-Tb427.BES65.10	0.07	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES65.11	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES65.5	0.185	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES65.6	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES65.7	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES65.9	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES98.10	0.054	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES98.11	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES98.2	0.141	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES98.5	0.023	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES98.6	0.0	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES98.7	0.036	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES98.9	0.068	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene_Tb427VSG-1952.3	0.177	Lister 427 has other copies that are nearly the same. Less than 20% of the reads of this gene count.
+gene-Tb427.BES129.7	0.246	A second copy in BES2 counts for this gene.
+gene_Tb427VSG-514	0.733	Pairs of reads that cross the end of VSG-17 can count for this gene.
+gene_Tb427VSG-1796	0.609	Pairs of reads that cross the start of VSG-8 can count for this gene.
+gene_Tb427VSG-6	0.293	Lister 427 has more than one copy of this VSG. The count is the sum of the copies.
+gene_Tb427VSG-9	1.0	Lister 427 has more than one copy of this VSG. The count is the sum of the copies.
+gene_Tb427VSG-642	0.916	Lister 427 has more than one copy of this VSG. The count is the sum of the copies.
+gene_Tb427VSG-581	0.982	Some reads of other VSG genes count for this gene.
+gene_Tb427VSG-606	1.0	Some reads of other VSG genes count for this gene.
+gene_Tb427VSG-1828	1.0	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+gene_Tb427VSG-3240	1.0	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+gene_Tb427VSG-2085	0.969	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+gene_Tb427VSG-3233	1.0	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+gene_Tb427VSG-3255	0.596	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+gene_Tb427VSG-1637	0.84	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+gene_Tb427VSG-1600	0.893	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+gene_Tb427VSG_Tb427_0110535600	0.843	This gene is one of eight related genes that cells with VSG-2 as the active VSG express. Do not add it to a sum of silent VSGs.
+Tb927.1.4890	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.1.4900	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.1.5060	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.1.5100	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.1.5110	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.1.5120	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.1.5200	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.10.16190	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.11.17040	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.11.18430	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.11.3810	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.3.2510	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.3.570	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.5.110	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.6.170	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.6.310	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.6.330	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.7.3250	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.7.6860	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.8.3620	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.8.3630	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.8.3650	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.9.15760	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.
+Tb927.9.17050	not tested	Lister 427 sequences in this genome take some or all of the reads of this TREU927 gene.

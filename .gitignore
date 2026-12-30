@@ -1,0 +1,13 @@
+# Files that a run makes next to the zipped reference genome
+reference/*/*.fa
+reference/*/*.fa.fai
+reference/*/*.gtf
+reference/*/*.bt2
+reference/*/*.mmi
+
+# Run folders
+logs/slurm/
+results*/
+processing/
+
+.DS_Store

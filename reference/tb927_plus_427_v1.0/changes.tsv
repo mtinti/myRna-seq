@@ -1,0 +1,695 @@
+change	sequence	start	end	bases	detail
+left out	GFP-BLA_MARKER			0	record without bases
+masked	Tb927_03_v5.1	105461	106660	1200	matches Tb427VSG-442 99.5%
+masked	Tb927_04_v5.1	1521596	1522795	1200	matches Tb427VSG-540 98.8%
+masked	Tb927_04_v5.1	1521598	1522795	1198	matches Tb427VSG-543 92.2%
+masked	Tb927_04_v5.1	1545516	1546715	1200	matches Tb427VSG-1013 96.9%
+masked	Tb927_04_v5.1	1561941	1563140	1200	matches Tb427VSG-339 96.8%
+masked	Tb927_05_v5.1	1575439	1576638	1200	matches Tb427VSG-321 93.5%
+masked	Tb927_05_v5.1	1748771	1749968	1198	matches Tb427VSG-683 90.9%
+masked	Tb927_05_v5.1	1754824	1756023	1200	matches Tb427VSG-11 95.5%
+masked	Tb927_06_v5.1	1451458	1452651	1194	matches Tb427VSG-565 95.7%
+masked	Tb927_08_v5.1	3247	4446	1200	matches Tb427VSG-564 91.5%
+masked	Tb927_09_v5.1	46465	47664	1200	matches Tb427VSG-333 90.4%
+masked	Tb927_09_v5.1	222215	223411	1197	matches Tb427VSG-324 91.2%
+masked	Tb927_09_v5.1	234605	235804	1200	matches Tb427VSG-543 95.3%
+masked	Tb927_09_v5.1	2622152	2623351	1200	matches Tb427VSG-475 99.7%
+masked	Tb927_09_v5.1	2638517	2639716	1200	matches Tb427VSG-371 91.8%
+masked	Tb927_09_v5.1	2664089	2665288	1200	matches Tb427VSG-533 98.4%
+masked	Tb927_09_v5.1	2671556	2672755	1200	matches Tb427VSG-310 100.0%
+masked	Tb927_09_v5.1	2717501	2718700	1200	matches Tb427VSG-352 97.4%
+masked	Tb927_09_v5.1	2793789	2794988	1200	matches Tb427VSG-599 97.7%
+masked	Tb927_09_v5.1	2836153	2837349	1197	matches Tb427VSG-546 99.7%
+masked	Tb927_09_v5.1	2871710	2872909	1200	matches Tb427VSG-12 96.3%
+masked	Tb927_09_v5.1	2914163	2915389	1227	matches Tb427VSG-21 93.2%
+masked	Tb927_09_v5.1	2940478	2941667	1190	matches Tb427VSG-422 91.6%
+masked	Tb927_09_v5.1	3028072	3029271	1200	matches Tb427VSG-552 97.2%
+masked	Tb927_09_v5.1	3080264	3081463	1200	matches Tb427VSG-619 99.5%
+masked	Tb927_09_v5.1	3128038	3129237	1200	matches Tb427VSG-454 100.0%
+masked	Tb927_09_v5.1	3185931	3187130	1200	matches Tb427VSG-614 91.2%
+masked	Tb927_09_v5.1	3205582	3206781	1200	matches Tb427VSG-599 97.6%
+masked	Tb927_09_v5.1	3290631	3291830	1200	matches Tb427VSG-418 100.0%
+masked	Tb927_09_v5.1	3294292	3295490	1199	matches Tb427VSG-524 92.1%
+masked	Tb927_09_v5.1	3304884	3306079	1196	matches Tb427VSG-413 91.8%
+masked	Tb927_09_v5.1	3361412	3362611	1200	matches Tb427VSG-518 99.9%
+masked	Tb927_11_v5.1	4684257	4685459	1203	matches Tb427VSG-322 95.8%
+masked	Tb927_11_v5.1	4781444	4782643	1200	matches Tb427VSG-586 90.2%
+masked	Tb927_11_v5.1	4785332	4786531	1200	matches Tb427VSG-490 94.2%
+masked	Tb927_11_v5.1	4793430	4794629	1200	matches Tb427VSG-480 90.8%
+masked	Tb927_11_v5.1	5049110	5050309	1200	matches Tb427VSG-309 96.2%
+masked	Tb927_06_v5.1	210509	211892	1384	procyclin Tb927.6.450, 500 bases on each side
+masked	Tb927_06_v5.1	217928	219299	1372	procyclin Tb927.6.480, 500 bases on each side
+masked	Tb927_06_v5.1	225337	226681	1345	procyclin Tb927.6.510, 500 bases on each side
+masked	Tb927_06_v5.1	226615	228004	1390	procyclin Tb927.6.520, 500 bases on each side
+masked	Tb927_10_v5.1	2517865	2519254	1390	procyclin Tb927.10.10250, 500 bases on each side
+masked	Tb927_10_v5.1	2519184	2520609	1426	procyclin Tb927.10.10260, 500 bases on each side
+added procyclin sequence	Tb427v12_Chr6_core_procyclin	1	2668	2668	Tb427_A060008500 (ortholog Tb927.6.510, GPEET), Tb427_A060008600 (ortholog Tb927.6.520)
+added procyclin sequence	Tb427v12_Chr10_core_procyclin	1	2747	2747	Tb427_A100107900 (ortholog Tb927.10.10250), Tb427_A100108000 (ortholog Tb927.10.10260)
+added procyclin sequence	Tb427v12_Chr10_core_B_procyclin	1	2717	2717	Tb427_B100273800 (ortholog Tb927.10.10250; allele of Tb427_A100107900), Tb427_B100273900 (ortholog Tb927.10.10260; allele of Tb427_A100108000)
+added VSG	Tb427VSG_Tb427_B000055000	1	1200	1200	Tb427_B000055000 Chr10_hapB_Tb427v12:5022026-5022370(-), 2588 CPM in ERR1328275
+added VSG	Tb427VSG-3635	1	1200	1200	Tb427_A000852100:pseudogene Chr1_hapA_Tb427v12:2575374-2577205(-), 1946 CPM in ERR556937
+added VSG	Tb427VSG-650.2	1	1200	1200	Tb427_A000330900:pseudogene Chr4_hapA_Tb427v12:2296343-2298182(-), 1786 CPM in ERR556937
+added VSG	Tb427VSG-514	1	1200	1200	Tb427_B000440300:pseudogene Chr6_hapB_Tb427v12:2012106-2013461(-), 1110 CPM in ERR3447777
+added VSG	Tb427VSG-1952.3	1	1117	1117	Tb427_000719000:pseudogene unitig_2138_Tb427v12:26485-27991(-), 921 CPM in ERR3447778, without its last 83 bases, which VSG-6 lacks in this genome
+added VSG	Tb427VSG-1614	1	1200	1200	Tb427_B000511500:pseudogene Chr8_hapB_Tb427v12:314951-316423(+), 653 CPM in SRR10871273
+added VSG	Tb427VSG-2069	1	1200	1200	Tb427_A000529200 Chr8_hapA_Tb427v12:133510-135021(+), 569 CPM in ERR556937
+added VSG	Tb427VSG-3689	1	1200	1200	Tb427_B000489300:pseudogene Chr8_hapB_Tb427v12:3334811-3336564(+), 567 CPM in SRR32149614
+added VSG	Tb427VSG-1196	1	1200	1200	Tb427_B000520100 Chr8_hapB_Tb427v12:594106-595494(+), 543 CPM in SRR10871273
+added VSG	Tb427VSG-5	1	1200	1200	Tb427_B000488300 Chr8_hapB_Tb427v12:3306411-3307832(-), 453 CPM in ERR3447848
+added VSG	Tb427VSG-1584	1	1200	1200	Tb427_B000031400:pseudogene Chr10_hapB_Tb427v12:4317094-4318426(+), 448 CPM in SRR26338092
+added VSG	Tb427VSG-732	1	1200	1200	Tb427_B000437800:pseudogene Chr6_hapB_Tb427v12:1926424-1928002(-), 411 CPM in SRR7401112
+added VSG	Tb427VSG-3622.1	1	1200	1200	Tb427_B000503700:pseudogene Chr8_hapB_Tb427v12:92994-94587(+), 399 CPM in SRR16573969
+added VSG	Tb427VSG-621	1	1200	1200	Tb427_B000028800 Chr10_hapB_Tb427v12:4224049-4225503(-), 393 CPM in ERR3447777
+added VSG	Tb427VSG-803.1	1	1200	1200	Tb427_B000629600 Chr9_hapB_Tb427v12:49350-50933(+), 386 CPM in ERR556937
+added VSG	Tb427VSG-1325	1	1200	1200	Tb427_A000391600:pseudogene Chr6_hapA_Tb427v12:1762773-1764164(-), 380 CPM in SRR10871273
+added VSG	Tb427VSG-1641	1	1200	1200	Tb427_B000514200 Chr8_hapB_Tb427v12:391191-392471(+), 367 CPM in SRR10871273
+added VSG	Tb427VSG-1914	1	1200	1200	Tb427_A000231700:pseudogene Chr1_hapA_Tb427v12:2706745-2708173(+), 354 CPM in SRR10871274
+added VSG	Tb427VSG-3109	1	1200	1200	Tb427_A000402500 Chr6_hapA_Tb427v12:2109131-2110564(-), 345 CPM in SRR10871273
+added VSG	Tb427VSG-3685.1	1	1200	1200	Tb427_A000382900:pseudogene Chr6_hapA_Tb427v12:1497762-1501257(-), 345 CPM in ERR1328281
+added VSG	Tb427VSG-1724	1	1200	1200	Tb427_B000504100:pseudogene Chr8_hapB_Tb427v12:105502-106945(+), 334 CPM in SRR20081829
+added VSG	Tb427VSG-1828	1	1200	1200	Tb427_A090041900:pseudogene Chr9_hapA_Tb427v12:1349948-1351864(-), 327 CPM in ERR3014713
+added VSG	Tb427VSG-3025	1	1200	1200	Tb427_A000152500 Chr11_hapA_Tb427v12:4904257-4905777(+), 319 CPM in SRR10871274
+added VSG	Tb427VSG-3386.2	1	1200	1200	Tb427_B000513300:pseudogene Chr8_hapB_Tb427v12:363374-364846(+), 276 CPM in SRR10871273
+added VSG	Tb427VSG-1100	1	1200	1200	Tb427_A000418800 Chr6_hapA_Tb427v12:2656711-2658108(-), 272 CPM in ERR1328281
+added VSG	Tb427VSG_Tb427_B000072200	1	1200	1200	Tb427_B000072200:pseudogene Chr10_hapB_Tb427v12:5668319-5670551(-), 264 CPM in ERR1328281
+added VSG	Tb427VSG_Tb427_B000487300	1	1200	1200	Tb427_B000487300:pseudogene Chr8_hapB_Tb427v12:3270980-3272455(-), 261 CPM in ERR3447848
+added VSG	Tb427VSG-2085	1	1200	1200	Tb427_B000305100:pseudogene Chr3_hapB_Tb427v12:12783-14774(-), 242 CPM in SRR6982814
+added VSG	Tb427VSG-3240	1	1200	1200	Tb427_B090129400:pseudogene Chr9_hapB_Tb427v12:1090966-1092885(-), 239 CPM in SRR26338088
+added VSG	Tb427VSG-3372	1	1200	1200	Tb427_A000322400:pseudogene Chr4_hapA_Tb427v12:2031512-2032878(-), 237 CPM in SRR12886086
+added VSG	Tb427VSG-1336	1	1200	1200	Tb427_A000581800:pseudogene Chr9_hapA_Tb427v12:3533105-3534741(+), 203 CPM in SRR10871273
+added VSG	Tb427VSG_Tb427_0110565600	1	1122	1122	Tb427_0110565600:pseudogene Chr1_hapB_Tb427v12:1457391-1458930(+), 202 CPM in ERR3447777, without its last 78 bases, which VSG-6 lacks in this genome
+added VSG	Tb427VSG-2088	1	1200	1200	Tb427_B000518100 Chr8_hapB_Tb427v12:518618-519235(+), 201 CPM in SRR26338092
+added VSG	Tb427VSG-1784	1	1200	1200	Tb427_B000509000:pseudogene Chr8_hapB_Tb427v12:246115-247609(+), 199 CPM in SRR10871273
+added VSG	Tb427VSG-459	1	1200	1200	Tb427_B000362200:pseudogene Chr5_hapB_Tb427v12:1784417-1785931(-), 181 CPM in SRR14459702
+added VSG	Tb427VSG-750	1	1200	1200	Tb427_000824200 unitig_3082_Tb427v12:20486-22060(-), 174 CPM in SRR10871274
+added VSG	Tb427VSG-3233	1	1200	1200	Tb427_A000482100:pseudogene Chr7_hapA_Tb427v12:788186-791131(-), 171 CPM in ERR3014713
+added VSG	Tb427VSG-2214	1	1200	1200	Tb427_B000484600:pseudogene Chr7_hapB_Tb427v12:860609-862063(+), 165 CPM in SRR32149601
+added VSG	Tb427VSG-582	1	1200	1200	Tb427_A000370200 Chr5_hapA_Tb427v12:1559779-1561236(-), 165 CPM in ERR3447806
+added VSG	Tb427VSG-1637	1	1200	1200	Tb427_B000107600:pseudogene Chr10_hapB_Tb427v12:44168-46192(-), 158 CPM in ERR3014713
+added VSG	Tb427VSG-632	1	1200	1200	Tb427_A090091800 Chr9_hapA_Tb427v12:2599190-2600620(+), 148 CPM in SRR20081829
+added VSG	Tb427VSG-2166	1	1200	1200	Tb427_A000090700 Chr10_hapA_Tb427v12:4566492-4567958(+), 148 CPM in SRR10871274
+added VSG	Tb427VSG-3255	1	1200	1200	Tb427_B000446600:pseudogene Chr6_hapB_Tb427v12:2198677-2200658(+), 144 CPM in ERR3014713
+added VSG	Tb427VSG-506	1	1200	1200	Tb427_A000086400 Chr10_hapA_Tb427v12:4446509-4447999(+), 143 CPM in SRR10871274
+added VSG	Tb427VSG-2261	1	1200	1200	Tb427_B000506200:pseudogene Chr8_hapB_Tb427v12:164517-165746(+), 136 CPM in SRR5314672
+added VSG	Tb427VSG-1579	1	1200	1200	Tb427_B000509200:pseudogene Chr8_hapB_Tb427v12:252141-253592(+), 135 CPM in SRR10871273
+added VSG	Tb427VSG_Tb427_B000607100	1	1200	1200	Tb427_B000607100:pseudogene Chr9_hapB_Tb427v12:2563680-2565619(-), 130 CPM in ERR1328281
+added VSG	Tb427VSG_Tb427_0110535600	1	1200	1200	Tb427_0110535600:pseudogene Chr1_hapB_Tb427v12:1122201-1123196(+), 125 CPM in ERR3014708
+added VSG	Tb427VSG-1600	1	1200	1200	Tb427_B000516900:pseudogene Chr8_hapB_Tb427v12:484501-486563(-), 122 CPM in SRR19091040
+added VSG	Tb427VSG-1796	1	1200	1200	Tb427_B000432200:pseudogene Chr6_hapB_Tb427v12:1716074-1717520(-), 121 CPM in SRR7401112
+added VSG	Tb427VSG-368	1	1200	1200	Tb427_A000234700 Chr1_hapA_Tb427v12:2799682-2801253(+), 117 CPM in SRR10871273
+added VSG	Tb427VSG-341	1	1200	1200	Tb427_B000490500 Chr8_hapB_Tb427v12:3371772-3373361(+), 108 CPM in SRR10871273
+added VSG	Tb427VSG_Tb427_A000393700	1	1200	1200	Tb427_A000393700:pseudogene Chr6_hapA_Tb427v12:1826330-1827743(-), 107 CPM in SRR10871273
+added VSG	Tb427VSG-2033	1	1200	1200	Tb427_B000504000 Chr8_hapB_Tb427v12:102817-104334(+), 106 CPM in SRR20081821
+region not added	BES10_Tb427v12	36144	36843	700	the reference already holds it
+region not added	BES11_Tb427v12	31535	32231	697	the reference already holds it
+region not added	BES11_Tb427v12	33515	34203	689	the reference already holds it
+region not added	BES11_Tb427v12	38737	39414	678	the reference already holds it
+region not added	BES13_Tb427v12	33240	33951	712	the reference already holds it
+added region	Tb427v12_BES13_62738_63108	1	371	371	reads count for gene_Tb427VSG-514
+added region	Tb427v12_BES14_21445_25935	1	4491	4491	reads count for gene-Tb427.BES126.6, gene-Tb427.BES15.6, gene-Tb427.BES28.7, gene-Tb427.BES51.6, gene-Tb427.BES65.5, gene-Tb427.BES98.5
+added region	Tb427v12_BES14_26137_26859	1	723	723	reads count for gene-Tb427.BES122.6, gene-Tb427.BES40.9
+added region	Tb427v12_BES14_26905_27831	1	927	927	reads count for gene-Tb427.BES15.7, gene-Tb427.BES51.7
+added region	Tb427v12_BES14_28129_28863	1	735	735	reads count for gene-Tb427.BES122.6, gene-Tb427.BES51.7
+added region	Tb427v12_BES14_29221_31623	1	2403	2403	reads count for gene-Tb427.BES122.6, gene-Tb427.BES126.7, gene-Tb427.BES15.7, gene-Tb427.BES28.9, gene-Tb427.BES51.7
+added region	Tb427v12_BES14_31981_32799	1	819	819	reads count for gene-Tb427.BES15.8, gene-Tb427.BES28.10, gene-Tb427.BES40.16 | 106 bases masked, held elsewhere
+region not added	BES1_Tb427v12	17089	17788	700	the reference already holds it
+added region	Tb427v12_BES1_32503_33120	1	618	618	reads count for gene-Tb427.BES51.7, gene-Tb427.BES28.9, gene-Tb427.BES122.6 and gene-Tb427.BES56.7
+region not added	BES2_Tb427v12	17101	17847	747	the reference already holds it
+region not added	BES2_Tb427v12	26450	27193	744	the reference already holds it
+region not added	BES3_Tb427v12	16421	17163	743	the reference already holds it
+region not added	BES3_Tb427v12	17341	18063	723	the reference already holds it
+added region	Tb427v12_Chr10_3A_116113_116979	1	867	867	reads count for gene_Tb427VSG-17
+added region	Tb427v12_Chr10_3A_117013_117699	1	687	687	reads count for gene_Tb427VSG-17
+added region	Tb427v12_Chr10_3A_174709_176415	1	1707	1707	reads count for gene_Tb427VSG-382
+added region	Tb427v12_Chr10_3A_258433_260199	1	1767	1767	reads count for gene_Tb427VSG-535
+added region	Tb427v12_Chr10_3A_261666_262373	1	708	708	reads count for gene_Tb427VSG-1914
+added region	Tb427v12_Chr10_3A_438625_439407	1	783	783	reads count for gene_Tb427VSG-327
+added region	Tb427v12_Chr10_3A_439585_440271	1	687	687	reads count for gene_Tb427VSG-319
+added region	Tb427v12_Chr10_3A_612781_613623	1	843	843	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr10_3A_613813_614571	1	759	759	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr10_3A_616285_617115	1	831	831	reads count for gene_Tb427VSG-432
+added region	Tb427v12_Chr10_3A_645181_646011	1	831	831	reads count for gene_Tb427VSG-407
+added region	Tb427v12_Chr10_3A_743473_744375	1	903	903	reads count for gene_Tb427VSG-568
+added region	Tb427v12_Chr10_3A_762121_762795	1	675	675	reads count for gene_Tb427VSG-669
+added region	Tb427v12_Chr10_3A_765889_766587	1	699	699	reads count for gene-Tb427.BES15.5
+added region	Tb427v12_Chr10_3A_806893_807735	1	843	843	reads count for gene_Tb427VSG-483
+added region	Tb427v12_Chr10_3A_807769_808503	1	735	735	reads count for gene_Tb427VSG-483
+added region	Tb427v12_Chr10_3A_861089_861796	1	708	708	reads count for gene_Tb427VSG-490
+added region	Tb427v12_Chr10_3A_864613_866331	1	1719	1719	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr10_3A_901734_902485	1	752	752	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr10_3A_911701_912375	1	675	675	reads count for gene-Tb427.BES129.6
+added region	Tb427v12_Chr10_3A_913685_914035	1	351	351	reads count for gene_Tb427VSG-1325
+added region	Tb427v12_Chr10_3A_972167_972841	1	675	675	reads count for gene_Tb427VSG-2088
+added region	Tb427v12_Chr10_3A_1123538_1124234	1	697	697	reads count for gene_Tb427VSG-803.1
+added region	Tb427v12_Chr10_3A_1124451_1125125	1	675	675	reads count for gene_Tb427VSG-803.1
+added region	Tb427v12_Chr10_3A_1187089_1187763	1	675	675	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr10_3A_1210009_1210755	1	747	747	reads count for gene_Tb427VSG-352
+added region	Tb427v12_Chr10_3A_1317226_1318604	1	1379	1379	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr10_3A_1326745_1327431	1	687	687	reads count for gene_Tb427VSG-652
+added region	Tb427v12_Chr10_3A_1473361_1474119	1	759	759	reads count for gene_Tb427VSG-490
+added region	Tb427v12_Chr10_3A_1477009_1477887	1	879	879	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr10_3A_1478005_1478727	1	723	723	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr10_3A_1622797_1623483	1	687	687	reads count for gene_Tb427VSG-357
+added region	Tb427v12_Chr10_3B_15629_16314	1	686	686	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr10_3B_23641_25286	1	1646	1646	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr10_3B_92293_93039	1	747	747	reads count for gene_Tb427VSG-429
+added region	Tb427v12_Chr10_3B_93361_94047	1	687	687	reads count for gene_Tb427VSG-429
+added region	Tb427v12_Chr10_3B_99570_101238	1	1669	1669	reads count for gene_Tb427VSG-1336
+added region	Tb427v12_Chr10_3B_168541_169251	1	711	711	reads count for gene-Tb427.BES51.8, gene-Tb427.BES56.9
+added region	Tb427v12_Chr10_3B_226884_227558	1	675	675	reads count for gene-Tb427.BES29.5
+added region	Tb427v12_Chr10_3B_272245_272931	1	687	687	reads count for gene-Tb427.BES126.12
+added region	Tb427v12_Chr10_3B_273001_274131	1	1131	1131	reads count for gene-Tb427.BES28.12, gene-Tb427.BES40.20
+added region	Tb427v12_Chr10_3B_323725_324459	1	735	735	reads count for gene_Tb427VSG-558
+added region	Tb427v12_Chr10_3B_350209_350907	1	699	699	reads count for gene_Tb427VSG-358
+added region	Tb427v12_Chr10_3B_383569_384255	1	687	687	reads count for gene-Tb427.BES134.5
+added region	Tb427v12_Chr10_3B_469021_470703	1	1683	1683	reads count for gene_Tb427VSG-468
+added region	Tb427v12_Chr10_3B_480144_481009	1	866	866	reads count for gene_Tb427VSG-1914
+added region	Tb427v12_Chr10_3B_543397_544071	1	675	675	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_Chr10_3B_585985_586935	1	951	951	reads count for gene_Tb427VSG-429
+added region	Tb427v12_Chr10_3B_592621_593319	1	699	699	reads count for gene_Tb427VSG-610
+added region	Tb427v12_Chr10_3B_619429_620127	1	699	699	reads count for gene_Tb427VSG-593
+added region	Tb427v12_Chr10_3B_631765_632463	1	699	699	reads count for gene-Tb427.BES40.16
+added region	Tb427v12_Chr10_3B_697633_698319	1	687	687	reads count for gene_Tb427VSG-611
+added region	Tb427v12_Chr10_3B_823261_825051	1	1791	1791	reads count for gene_Tb427VSG-568
+added region	Tb427v12_Chr10_3B_851838_852974	1	1137	1137	reads count for gene_Tb427VSG_Tb427_B000607100
+added region	Tb427v12_Chr10_3B_860101_860967	1	867	867	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr10_3B_861085_861771	1	687	687	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr10_3B_892505_894191	1	1687	1687	reads count for gene_Tb427VSG-2214
+added region	Tb427v12_Chr10_3B_946249_946935	1	687	687	reads count for gene_Tb427VSG-652
+added region	Tb427v12_Chr10_5A_2484_2801	1	318	318	reads count for gene_Tb427VSG-478
+added region	Tb427v12_Chr10_5B_697_2367	1	1671	1671	reads count for gene_Tb427VSG-631
+added region	Tb427v12_Chr10_5B_48829_49503	1	675	675	reads count for gene-Tb427.BES51.11
+added region	Tb427v12_Chr10_5B_76052_76626	1	575	575	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr10_core_A_4019053_4019727	1	675	675	reads count for gene-Tb427.BES51.6
+added region	Tb427v12_Chr10_core_B_3990457_3991131	1	675	675	reads count for gene-Tb427.BES51.6
+added region	Tb427v12_Chr10_core_B_4030621_4031307	1	687	687	reads count for gene-Tb427.BES122.8
+added region	Tb427v12_Chr10_core_B_4031773_4033371	1	1599	1599	reads count for gene-Tb427.BES126.6, gene-Tb427.BES15.6, gene-Tb427.BES28.7, gene-Tb427.BES51.6
+added region	Tb427v12_Chr11_3A_3289_4131	1	843	843	reads count for gene-Tb427.BES122.5, gene-Tb427.BES51.6
+added region	Tb427v12_Chr11_3A_122521_123279	1	759	759	reads count for gene_Tb427VSG-18
+added region	Tb427v12_Chr11_3A_123601_124311	1	711	711	reads count for gene_Tb427VSG-18
+added region	Tb427v12_Chr11_3A_175285_175959	1	675	675	reads count for gene-Tb427.BES65.8
+added region	Tb427v12_Chr11_3A_207229_208083	1	855	855	reads count for gene-Tb427.BES122.7, gene-Tb427.BES40.16, gene-Tb427.BES51.5
+added region	Tb427v12_Chr11_3A_294787_296088	1	1302	1302	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr11_3A_365641_366327	1	687	687	reads count for gene-Tb427.BES40.16
+added region	Tb427v12_Chr11_3A_374917_375603	1	687	687	reads count for gene-Tb427.BES40.16
+added region	Tb427v12_Chr11_3A_432793_434511	1	1719	1719	reads count for gene_Tb427VSG-594
+added region	Tb427v12_Chr11_3A_513493_514287	1	795	795	reads count for gene_Tb427VSG-602
+added region	Tb427v12_Chr11_3A_615013_615687	1	675	675	reads count for gene-Tb427.BES29.5
+added region	Tb427v12_Chr11_3A_699733_701523	1	1791	1791	reads count for gene_Tb427VSG-523
+added region	Tb427v12_Chr11_3A_872353_873027	1	675	675	reads count for gene_Tb427VSG-429
+added region	Tb427v12_Chr11_3A_875641_876483	1	843	843	reads count for gene_Tb427VSG-612
+added region	Tb427v12_Chr11_3A_887605_888963	1	1359	1359	reads count for gene_Tb427VSG-13
+added region	Tb427v12_Chr11_3A_900887_901586	1	700	700	reads count for gene_Tb427VSG-574
+added region	Tb427v12_Chr11_3A_966973_967755	1	783	783	reads count for gene_Tb427VSG-327
+added region	Tb427v12_Chr11_3A_994681_995367	1	687	687	reads count for gene-Tb427.BES10.4
+added region	Tb427v12_Chr11_3A_1042347_1043043	1	697	697	reads count for gene_Tb427VSG-803.1
+added region	Tb427v12_Chr11_3A_1043117_1043879	1	763	763	reads count for gene_Tb427VSG-803.1
+added region	Tb427v12_Chr11_3A_1077565_1079163	1	1599	1599	reads count for gene_Tb427VSG-17
+added region	Tb427v12_Chr11_3A_1093729_1095327	1	1599	1599	reads count for gene_Tb427VSG-394
+added region	Tb427v12_Chr11_3B_3277_4407	1	1131	1131	reads count for gene-Tb427.BES122.5, gene-Tb427.BES126.6, gene-Tb427.BES51.6
+added region	Tb427v12_Chr11_3B_40873_41559	1	687	687	reads count for gene_Tb427VSG-784
+added region	Tb427v12_Chr11_3B_66792_67491	1	700	700	reads count for gene-Tb427.BES40.16
+added region	Tb427v12_Chr11_3B_110833_111507	1	675	675	reads count for gene_Tb427VSG-495
+added region	Tb427v12_Chr11_3B_126205_126963	1	759	759	reads count for gene_Tb427VSG-376
+added region	Tb427v12_Chr11_3B_136957_137835	1	879	879	reads count for gene_Tb427VSG-543
+added region	Tb427v12_Chr11_3B_157903_159512	1	1610	1610	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr11_3B_174409_175827	1	1419	1419	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr11_3B_229700_230407	1	708	708	reads count for gene_Tb427VSG-1952.3
+added region	Tb427v12_Chr11_3B_280663_281359	1	697	697	reads count for gene_Tb427VSG_Tb427_B000607100
+added region	Tb427v12_Chr11_3B_286922_288729	1	1808	1808	reads count for gene_Tb427VSG-454
+added region	Tb427v12_Chr11_3B_403897_404895	1	999	999	reads count for gene_Tb427VSG-566
+added region	Tb427v12_Chr11_3B_411841_412659	1	819	819	reads count for gene-Tb427.BES40.16, gene-Tb427.BES51.5
+added region	Tb427v12_Chr11_3B_433309_434079	1	771	771	reads count for gene-Tb427.BES134.5
+added region	Tb427v12_Chr11_3B_549781_550467	1	687	687	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_Chr11_3B_557917_558807	1	891	891	reads count for gene-Tb427.BES129.10, gene-Tb427.BES29.5, gene-Tb427.BES56.9
+added region	Tb427v12_Chr11_3B_653017_654776	1	1760	1760	reads count for gene_Tb427VSG-619
+added region	Tb427v12_Chr11_3B_807607_808281	1	675	675	reads count for gene-Tb427.BES15.5
+added region	Tb427v12_Chr11_5B_7033_7767	1	735	735	reads count for gene-Tb427.BES122.10
+added region	Tb427v12_Chr11_core_A_2255086_2257131	1	2046	2046	reads count for gene-Tb427.BES126.4, gene-Tb427.BES134.4, gene-Tb427.BES15.4, gene-Tb427.BES28.5, gene-Tb427.BES29.4, gene-Tb427.BES56.4, gene-Tb427.BES65.3
+added region	Tb427v12_Chr11_core_B_2241265_2242731	1	1467	1467	reads count for gene-Tb427.BES126.4, gene-Tb427.BES134.4, gene-Tb427.BES15.4, gene-Tb427.BES28.5, gene-Tb427.BES29.4, gene-Tb427.BES56.4, gene-Tb427.BES65.3
+added region	Tb427v12_Chr1_3A_1_1739	1	1739	1739	reads count for gene_Tb427VSG_Tb427_0110535600
+added region	Tb427v12_Chr1_3A_6517_7203	1	687	687	reads count for gene-Tb427.BES15.10
+added region	Tb427v12_Chr1_3A_7933_8607	1	675	675	reads count for gene-Tb427.BES15.11
+added region	Tb427v12_Chr1_3A_76321_76995	1	675	675	reads count for gene_Tb427VSG-669
+added region	Tb427v12_Chr1_3A_77197_77907	1	711	711	reads count for gene_Tb427VSG-669
+added region	Tb427v12_Chr1_3A_105913_106959	1	1047	1047	reads count for gene_Tb427VSG-359
+added region	Tb427v12_Chr1_3A_115177_115851	1	675	675	reads count for gene_Tb427VSG-558
+added region	Tb427v12_Chr1_3A_147407_148106	1	700	700	reads count for gene-Tb427.BES129.10
+added region	Tb427v12_Chr1_3A_194713_195459	1	747	747	reads count for gene_Tb427VSG-1954
+added region	Tb427v12_Chr1_3A_334941_335411	1	471	471	reads count for gene_Tb427VSG-3372
+added region	Tb427v12_Chr1_3A_369013_369747	1	735	735	reads count for gene_Tb427VSG-21
+added region	Tb427v12_Chr1_3A_380641_382431	1	1791	1791	reads count for gene_Tb427VSG-534
+added region	Tb427v12_Chr1_3A_421201_421875	1	675	675	reads count for gene_Tb427VSG-579
+added region	Tb427v12_Chr1_3A_455473_456255	1	783	783	reads count for gene_Tb427VSG-379
+added region	Tb427v12_Chr1_3A_459589_461343	1	1755	1755	reads count for gene_Tb427VSG-578
+added region	Tb427v12_Chr1_3A_490309_491007	1	699	699	reads count for gene_Tb427VSG-611
+added region	Tb427v12_Chr1_3A_540685_542319	1	1635	1635	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr1_3A_549541_550383	1	843	843	reads count for gene_Tb427VSG-359
+added region	Tb427v12_Chr1_3A_564025_564747	1	723	723	reads count for gene_Tb427VSG-558
+added region	Tb427v12_Chr1_3A_578725_580405	1	1681	1681	reads count for gene_Tb427VSG-1579, gene_Tb427VSG-566
+added region	Tb427v12_Chr1_3A_595351_596036	1	686	686	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr1_3A_617087_617860	1	774	774	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr1_3A_617923_618686	1	764	764	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr1_3A_655093_656883	1	1791	1791	reads count for gene_Tb427VSG-577
+added region	Tb427v12_Chr1_3A_658205_658879	1	675	675	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr1_3A_734005_735615	1	1611	1611	reads count for gene_Tb427VSG-355
+added region	Tb427v12_Chr1_3A_840508_841204	1	697	697	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr1_3A_893264_893971	1	708	708	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr1_3A_935749_936447	1	699	699	reads count for gene-Tb427.BES51.5
+added region	Tb427v12_Chr1_3A_1045537_1046211	1	675	675	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr1_3A_1077613_1078323	1	711	711	reads count for gene_Tb427VSG-469
+added region	Tb427v12_Chr1_3A_1199185_1199871	1	687	687	reads count for gene_Tb427VSG-411
+added region	Tb427v12_Chr1_3A_1202099_1204455	1	2357	2357	reads count for gene-Tb427.BES10.4, gene-Tb427.BES28.10, gene_Tb427VSG-3689
+added region	Tb427v12_Chr1_3A_1207273_1207995	1	723	723	reads count for gene_Tb427VSG-441
+added region	Tb427v12_Chr1_3A_1300803_1301598	1	796	796	reads count for gene_Tb427VSG-1325
+added region	Tb427v12_Chr1_3A_1347253_1348263	1	1011	1011	reads count for gene_Tb427VSG-569
+added region	Tb427v12_Chr1_3A_1496881_1497555	1	675	675	reads count for gene-Tb427.BES29.5
+added region	Tb427v12_Chr1_3A_1554649_1555323	1	675	675	reads count for gene-Tb427.BES40.5
+added region	Tb427v12_Chr1_3A_1600385_1601711	1	1327	1327	reads count for gene_Tb427VSG_Tb427_B000072200
+added region	Tb427v12_Chr1_3A_1627225_1628187	1	963	963	reads count for gene-Tb427.BES40.16, gene-Tb427.BES65.12
+added region	Tb427v12_Chr1_3A_1696333_1697499	1	1167	1167	reads count for gene_Tb427VSG-406
+added region	Tb427v12_Chr1_3A_1804621_1805307	1	687	687	reads count for gene_Tb427VSG-544
+added region	Tb427v12_Chr1_3A_1805545_1806243	1	699	699	reads count for gene_Tb427VSG-544
+added region	Tb427v12_Chr1_3A_1807801_1808049	1	249	249	reads count for gene_Tb427VSG-394
+added region	Tb427v12_Chr1_3A_1809250_1809543	1	294	294	reads count for gene_Tb427VSG-394
+added region	Tb427v12_Chr1_3A_1835773_1836483	1	711	711	reads count for gene_Tb427VSG-593
+added region	Tb427v12_Chr1_3A_1850597_1851794	1	1198	1198	reads count for gene_Tb427VSG-3635
+added region	Tb427v12_Chr1_3A_1910257_1910931	1	675	675	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_Chr1_3A_1919485_1920159	1	675	675	reads count for gene_Tb427VSG-301
+added region	Tb427v12_Chr1_3A_1980481_1981167	1	687	687	reads count for gene_Tb427VSG-569
+added region	Tb427v12_Chr1_3A_1997125_1997811	1	687	687	reads count for gene_Tb427VSG-569
+added region	Tb427v12_Chr1_3A_2141773_2142447	1	675	675	reads count for gene-Tb427.BES40.16
+added region	Tb427v12_Chr1_3B_6745_7779	1	1035	1035	reads count for gene-Tb427.BES126.11, gene-Tb427.BES15.10
+added region	Tb427v12_Chr1_3B_50538_50873	1	336	336	reads count for gene_Tb427VSG-650.2
+added region	Tb427v12_Chr1_3B_100801_101667	1	867	867	reads count for gene_Tb427VSG-611
+added region	Tb427v12_Chr1_3B_128863_130528	1	1666	1666	reads count for gene_Tb427VSG-1914
+added region	Tb427v12_Chr1_3B_136741_137427	1	687	687	reads count for gene_Tb427VSG-407
+added region	Tb427v12_Chr1_3B_164448_166140	1	1693	1693	reads count for gene_Tb427VSG-1196
+added region	Tb427v12_Chr1_3B_178885_179655	1	771	771	reads count for gene_Tb427VSG-642
+added region	Tb427v12_Chr1_3B_179713_180591	1	879	879	reads count for gene_Tb427VSG-642
+added region	Tb427v12_Chr1_3B_216793_217467	1	675	675	reads count for gene_Tb427VSG-488
+added region	Tb427v12_Chr1_3B_260929_261615	1	687	687	reads count for gene-Tb427.BES29.5
+added region	Tb427v12_Chr1_3B_307069_308859	1	1791	1791	reads count for gene_Tb427VSG-387
+added region	Tb427v12_Chr1_3B_328981_329727	1	747	747	reads count for gene_Tb427VSG-1954
+added region	Tb427v12_Chr1_3B_449545_450255	1	711	711	reads count for gene_Tb427VSG-401
+added region	Tb427v12_Chr1_3B_511861_513239	1	1379	1379	reads count for gene_Tb427VSG-1600, gene_Tb427VSG-1637, gene_Tb427VSG-2085
+added region	Tb427v12_Chr1_3B_556114_556810	1	697	697	reads count for gene_Tb427VSG-803.1
+added region	Tb427v12_Chr1_3B_556972_557657	1	686	686	reads count for gene_Tb427VSG-803.1
+added region	Tb427v12_Chr1_3B_637669_638499	1	831	831	reads count for gene_Tb427VSG-352
+added region	Tb427v12_Chr1_3B_673873_674607	1	735	735	reads count for gene_Tb427VSG-471
+added region	Tb427v12_Chr1_3B_681037_682515	1	1479	1479	reads count for gene_Tb427VSG-652
+added region	Tb427v12_Chr1_3B_764545_765219	1	675	675	reads count for gene_Tb427VSG-355
+added region	Tb427v12_Chr1_3B_784657_785331	1	675	675	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr1_3B_785509_786375	1	867	867	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr1_3B_798685_799407	1	723	723	reads count for gene_Tb427VSG-572
+added region	Tb427v12_Chr1_3B_809053_809727	1	675	675	reads count for gene-Tb427.BES51.8
+added region	Tb427v12_Chr1_5A_103365_104039	1	675	675	reads count for gene_Tb427VSG_Tb427_A000393700
+added region	Tb427v12_Chr1_5A_112631_114195	1	1565	1565	reads count for gene_Tb427VSG-352
+added region	Tb427v12_Chr1_5A_115405_116079	1	675	675	reads count for gene_Tb427VSG-654
+added region	Tb427v12_Chr1_core_A_870049_870735	1	687	687	reads count for gene-Tb427.BES51.9
+added region	Tb427v12_Chr1_core_B_924445_925119	1	675	675	reads count for gene-Tb427.BES51.9
+added region	Tb427v12_Chr2_5A_52985_53760	1	776	776	reads count for gene_Tb427VSG-418
+added region	Tb427v12_Chr2_5A_54004_54737	1	734	734	reads count for gene_Tb427VSG-418
+added region	Tb427v12_Chr2_5A_66517_68235	1	1719	1719	reads count for gene_Tb427VSG-534
+added region	Tb427v12_Chr2_5A_87361_88035	1	675	675	reads count for gene-Tb427.BES56.5
+added region	Tb427v12_Chr2_5A_132658_133777	1	1120	1120	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr2_5A_135637_136503	1	867	867	reads count for gene-Tb427.BES56.9, gene-Tb427.BES65.8
+added region	Tb427v12_Chr2_5A_169129_170439	1	1311	1311	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr2_5A_176605_178383	1	1779	1779	reads count for gene_Tb427VSG-551
+added region	Tb427v12_Chr3_5A_46117_47223	1	1107	1107	reads count for gene_Tb427VSG-543
+added region	Tb427v12_Chr3_5A_92293_93243	1	951	951	reads count for gene_Tb427VSG-306
+added region	Tb427v12_Chr3_5A_103525_104235	1	711	711	reads count for gene-Tb427.BES29.5
+added region	Tb427v12_Chr3_5A_141133_141819	1	687	687	reads count for gene-Tb427.BES65.8
+added region	Tb427v12_Chr3_5A_151585_152307	1	723	723	reads count for gene-Tb427.BES40.16
+added region	Tb427v12_Chr3_5A_159565_160443	1	879	879	reads count for gene_Tb427VSG-581
+added region	Tb427v12_Chr3_5A_199801_200475	1	675	675	reads count for gene-Tb427.BES10.4
+added region	Tb427v12_Chr3_5A_204730_206515	1	1786	1786	reads count for gene_Tb427VSG-3386.2
+added region	Tb427v12_Chr3_5A_209365_210099	1	735	735	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr3_5A_210313_211035	1	723	723	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr3_5A_232560_234345	1	1786	1786	reads count for gene_Tb427VSG-1641
+added region	Tb427v12_Chr3_5A_249984_250702	1	719	719	reads count for gene_Tb427VSG-1914
+added region	Tb427v12_Chr3_5A_280681_281403	1	723	723	reads count for gene_Tb427VSG-440
+added region	Tb427v12_Chr3_5A_281437_282219	1	783	783	reads count for gene_Tb427VSG-440, gene_Tb427VSG-462
+added region	Tb427v12_Chr3_5A_320413_321087	1	675	675	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr3_5A_338644_340429	1	1786	1786	reads count for gene_Tb427VSG-750
+added region	Tb427v12_Chr3_5A_381301_381987	1	687	687	reads count for gene-Tb427.BES122.4
+added region	Tb427v12_Chr3_core_A_6229_7023	1	795	795	reads count for gene-Tb427.BES126.10, gene-Tb427.BES15.9
+added region	Tb427v12_Chr3_core_A_509509_510183	1	675	675	reads count for gene-Tb427.BES15.9
+added region	Tb427v12_Chr3_core_B_4153_5547	1	1395	1395	reads count for gene-Tb427.BES10.6, gene-Tb427.BES126.11, gene-Tb427.BES28.12
+added region	Tb427v12_Chr3_core_B_5729_6403	1	675	675	reads count for gene-Tb427.BES129.11
+added region	Tb427v12_Chr4_3A_34177_35955	1	1779	1779	reads count for gene_Tb427VSG-545
+added region	Tb427v12_Chr4_3A_66812_67486	1	675	675	reads count for gene-Tb427.BES15.5
+added region	Tb427v12_Chr4_3A_127225_127959	1	735	735	reads count for gene_Tb427VSG-581
+added region	Tb427v12_Chr4_3A_160993_161763	1	771	771	reads count for gene_Tb427VSG-581
+added region	Tb427v12_Chr4_3A_171025_172272	1	1248	1248	reads count for gene-Tb427.BES122.4, gene-Tb427.BES122.7, gene-Tb427.BES28.10
+added region	Tb427v12_Chr4_3A_232741_233535	1	795	795	reads count for gene_Tb427VSG-486
+added region	Tb427v12_Chr4_3A_277117_277851	1	735	735	reads count for gene-Tb427.BES126.14
+added region	Tb427v12_Chr4_3A_330385_331083	1	699	699	reads count for gene_Tb427VSG-479
+added region	Tb427v12_Chr4_3A_341629_342303	1	675	675	reads count for gene_Tb427VSG-594
+added region	Tb427v12_Chr4_3A_363601_364287	1	687	687	reads count for gene-Tb427.BES10.4
+added region	Tb427v12_Chr4_3A_365677_367159	1	1483	1483	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr4_3A_375087_376828	1	1742	1742	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr4_3A_385020_386497	1	1478	1478	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr4_3A_416713_417759	1	1047	1047	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr4_3A_423685_424947	1	1263	1263	reads count for gene_Tb427VSG-495
+added region	Tb427v12_Chr4_3A_432815_433522	1	708	708	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr4_3A_449931_450605	1	675	675	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr4_3A_455860_457479	1	1620	1620	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr4_3A_465901_466695	1	795	795	reads count for gene-Tb427.BES122.4, gene-Tb427.BES65.8
+added region	Tb427v12_Chr4_3A_469093_469851	1	759	759	reads count for gene_Tb427VSG-383
+added region	Tb427v12_Chr4_3A_495144_495843	1	700	700	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr4_3A_509629_510315	1	687	687	reads count for gene_Tb427VSG-496
+region not added	Chr4_3A_Tb427v12	517117	518259	1143	the reference already holds it
+added region	Tb427v12_Chr4_3A_565393_566067	1	675	675	reads count for gene_Tb427VSG-359
+added region	Tb427v12_Chr4_3A_566125_567183	1	1059	1059	reads count for gene_Tb427VSG-359
+added region	Tb427v12_Chr4_3A_579637_580311	1	675	675	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_Chr4_3A_602784_603086	1	303	303	reads count for gene_Tb427VSG-423
+added region	Tb427v12_Chr4_3A_616261_617679	1	1419	1419	reads count for gene_Tb427VSG-471
+added region	Tb427v12_Chr4_3A_707629_708375	1	747	747	reads count for gene_Tb427VSG-320
+added region	Tb427v12_Chr4_3A_782209_783999	1	1791	1791	reads count for gene_Tb427VSG-650 | 1200 bases masked, held elsewhere
+added region	Tb427v12_Chr4_3A_822397_823071	1	675	675	reads count for gene_Tb427VSG-652
+added region	Tb427v12_Chr4_3A_833185_834039	1	855	855	reads count for gene_Tb427VSG-14
+added region	Tb427v12_Chr4_3A_840229_840939	1	711	711	reads count for gene_Tb427VSG-521
+added region	Tb427v12_Chr4_3B_5927_6623	1	697	697	reads count for gene_Tb427VSG_Tb427_B000607100
+added region	Tb427v12_Chr4_3B_82345_83187	1	843	843	reads count for gene-Tb427.BES10.4, gene-Tb427.BES122.7, gene-Tb427.BES134.5
+added region	Tb427v12_Chr4_3B_96688_97373	1	686	686	reads count for gene_Tb427VSG_Tb427_B000607100
+added region	Tb427v12_Chr4_3B_115957_116643	1	687	687	reads count for gene-Tb427.BES10.4
+added region	Tb427v12_Chr4_3B_118479_119175	1	697	697	reads count for gene_Tb427VSG-3622.1
+added region	Tb427v12_Chr4_3B_119260_120187	1	928	928	reads count for gene_Tb427VSG-3622.1
+added region	Tb427v12_Chr4_3B_130393_131091	1	699	699	reads count for gene_Tb427VSG-8
+added region	Tb427v12_Chr4_3B_131425_132183	1	759	759	reads count for gene_Tb427VSG-8
+added region	Tb427v12_Chr4_3B_150085_151011	1	927	927	reads count for gene_Tb427VSG-495
+added region	Tb427v12_Chr4_3B_176416_177233	1	818	818	reads count for gene_Tb427VSG-2088
+added region	Tb427v12_Chr4_3B_190813_191487	1	675	675	reads count for gene-Tb427.BES65.8
+added region	Tb427v12_Chr4_3B_220086_221820	1	1735	1735	reads count for gene_Tb427VSG-341
+added region	Tb427v12_Chr4_3B_221917_222591	1	675	675	reads count for gene-Tb427.BES134.5
+added region	Tb427v12_Chr4_5A_41149_41834	1	686	686	reads count for gene_Tb427VSG_Tb427_B000487300
+added region	Tb427v12_Chr5_3A_3771_4500	1	730	730	reads count for gene_Tb427VSG-3233
+added region	Tb427v12_Chr5_3A_5773_7239	1	1467	1467	reads count for gene-Tb427.BES122.10
+added region	Tb427v12_Chr5_3A_17701_18591	1	891	891	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_Chr5_3A_38929_39915	1	987	987	reads count for gene-Tb427.BES15.8, gene-Tb427.BES51.5
+added region	Tb427v12_Chr5_3A_53125_54579	1	1455	1455	reads count for gene_Tb427VSG-554
+added region	Tb427v12_Chr5_3A_64105_64779	1	675	675	reads count for gene_Tb427VSG-383
+added region	Tb427v12_Chr5_3A_64789_65643	1	855	855	reads count for gene_Tb427VSG-383
+added region	Tb427v12_Chr5_3A_79513_80247	1	735	735	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr5_3A_112441_113115	1	675	675	reads count for gene-Tb427.BES10.4
+added region	Tb427v12_Chr5_3A_148105_149691	1	1587	1587	reads count for gene_Tb427VSG-551
+added region	Tb427v12_Chr5_3A_156421_157095	1	675	675	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr5_3A_177241_177915	1	675	675	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr5_3A_178201_179019	1	819	819	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr5_3A_211861_213627	1	1767	1767	reads count for gene_Tb427VSG-551
+added region	Tb427v12_Chr5_3A_219769_220455	1	687	687	reads count for gene-Tb427.BES51.8
+added region	Tb427v12_Chr5_3A_243661_245199	1	1539	1539	reads count for gene_Tb427VSG-745
+added region	Tb427v12_Chr5_3A_341017_342447	1	1431	1431	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr5_3A_396721_397395	1	675	675	reads count for gene-Tb427.BES40.16
+added region	Tb427v12_Chr5_3A_408829_410343	1	1515	1515	reads count for gene_Tb427VSG-333
+added region	Tb427v12_Chr5_3A_458377_460179	1	1803	1803	reads count for gene_Tb427VSG-8, gene_Tb427VSG-824
+added region	Tb427v12_Chr5_3A_465265_466635	1	1371	1371	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr5_3A_472225_473247	1	1023	1023	reads count for gene_Tb427VSG-359
+added region	Tb427v12_Chr5_3B_16465_17227	1	763	763	reads count for gene_Tb427VSG-3233
+added region	Tb427v12_Chr5_3B_18565_19515	1	951	951	reads count for gene-Tb427.BES122.10
+added region	Tb427v12_Chr5_3B_23701_24423	1	723	723	reads count for gene-Tb427.BES51.11
+added region	Tb427v12_Chr5_3B_42573_43272	1	700	700	reads count for gene-Tb427.BES122.7
+added region	Tb427v12_Chr5_3B_119227_119931	1	705	705	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_Chr5_3B_148872_150646	1	1775	1775	reads count for gene_Tb427VSG-1641
+added region	Tb427v12_Chr5_3B_199369_200079	1	711	711	reads count for gene_Tb427VSG-378
+added region	Tb427v12_Chr5_3B_200101_201111	1	1011	1011	reads count for gene_Tb427VSG-378
+added region	Tb427v12_Chr5_3B_284953_285747	1	795	795	reads count for gene-Tb427.BES15.8, gene-Tb427.BES40.16
+added region	Tb427v12_Chr5_3B_339568_340858	1	1291	1291	reads count for gene_Tb427VSG-2261
+added region	Tb427v12_Chr5_3B_399613_401319	1	1707	1707	reads count for gene_Tb427VSG-551
+added region	Tb427v12_Chr5_3B_415996_416670	1	675	675	reads count for gene-Tb427.BES10.4
+added region	Tb427v12_Chr6_3A_82549_84351	1	1803	1803	reads count for gene_Tb427VSG-8
+added region	Tb427v12_Chr6_3A_89413_90783	1	1371	1371	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr6_3A_98245_99087	1	843	843	reads count for gene_Tb427VSG-359
+added region	Tb427v12_Chr6_3A_151453_152355	1	903	903	reads count for gene_Tb427VSG-423
+added region	Tb427v12_Chr6_3A_175822_176496	1	675	675	reads count for gene-Tb427.BES28.6
+added region	Tb427v12_Chr6_3A_266797_267495	1	699	699	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr6_3A_377353_378842	1	1490	1490	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr6_3A_388861_389547	1	687	687	reads count for gene_Tb427VSG-379
+added region	Tb427v12_Chr6_3A_601456_602130	1	675	675	reads count for gene-Tb427.BES65.4
+added region	Tb427v12_Chr6_3A_872869_873915	1	1047	1047	reads count for gene_Tb427VSG-355
+added region	Tb427v12_Chr6_3A_895508_896182	1	675	675	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_Chr6_3A_903997_905247	1	1251	1251	reads count for gene_Tb427VSG-333
+added region	Tb427v12_Chr6_3A_923425_924351	1	927	927	reads count for gene_Tb427VSG-642
+added region	Tb427v12_Chr6_3A_1018693_1020279	1	1587	1587	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr6_3A_1038865_1040067	1	1203	1203	reads count for gene_Tb427VSG-612
+added region	Tb427v12_Chr6_3A_1077173_1077913	1	741	741	reads count for gene_Tb427VSG-1196
+added region	Tb427v12_Chr6_3A_1161325_1162215	1	891	891	reads count for gene_Tb427VSG-301
+added region	Tb427v12_Chr6_3A_1193797_1194519	1	723	723	reads count for gene_Tb427VSG-568
+added region	Tb427v12_Chr6_3A_1282422_1283140	1	719	719	reads count for gene_Tb427VSG-3109
+added region	Tb427v12_Chr6_3B_14197_14871	1	675	675	reads count for gene_Tb427VSG-16
+added region	Tb427v12_Chr6_3B_20975_22755	1	1781	1781	reads count for gene_Tb427VSG-565, gene_Tb427VSG-591
+added region	Tb427v12_Chr6_3B_42304_42978	1	675	675	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr6_3B_74857_75723	1	867	867	reads count for gene_Tb427VSG-14
+added region	Tb427v12_Chr6_3B_116629_117327	1	699	699	reads count for gene_Tb427VSG-581
+added region	Tb427v12_Chr6_3B_168567_169266	1	700	700	reads count for gene-Tb427.BES28.6
+added region	Tb427v12_Chr6_3B_233797_234795	1	999	999	reads count for gene_Tb427VSG-556
+added region	Tb427v12_Chr6_3B_238513_239199	1	687	687	reads count for gene-Tb427.BES51.5
+added region	Tb427v12_Chr6_3B_274513_275199	1	687	687	reads count for gene_Tb427VSG-558
+added region	Tb427v12_Chr6_3B_286540_288234	1	1695	1695	reads count for gene_Tb427VSG-1196
+added region	Tb427v12_Chr6_3B_336529_338319	1	1791	1791	reads count for gene_Tb427VSG-8 | 1200 bases masked, held elsewhere
+added region	Tb427v12_Chr6_3B_344005_344679	1	675	675	reads count for gene_Tb427VSG-303
+added region	Tb427v12_Chr6_3B_350941_351687	1	747	747	reads count for gene_Tb427VSG-495
+added region	Tb427v12_Chr6_3B_392999_393848	1	850	850	reads count for gene_Tb427VSG-2088
+added region	Tb427v12_Chr6_3B_430021_430707	1	687	687	reads count for gene_Tb427VSG-661
+added region	Tb427v12_Chr6_3B_495205_495891	1	687	687	reads count for gene_Tb427VSG-551
+added region	Tb427v12_Chr6_3B_570553_571311	1	759	759	reads count for gene_Tb427VSG-545
+added region	Tb427v12_Chr6_3B_587665_588603	1	939	939	reads count for gene_Tb427VSG-581
+added region	Tb427v12_Chr6_3B_632629_634415	1	1787	1787	reads count for gene_Tb427VSG-17 | 1200 bases masked, held elsewhere
+added region	Tb427v12_Chr6_3B_643489_644319	1	831	831	reads count for gene_Tb427VSG-319
+added region	Tb427v12_Chr6_3B_670753_671427	1	675	675	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr6_3B_677701_678615	1	915	915	reads count for gene_Tb427VSG-495
+added region	Tb427v12_Chr6_3B_690853_691527	1	675	675	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr6_3B_697101_697786	1	686	686	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr6_3B_742333_743007	1	675	675	reads count for gene-Tb427.BES98.8
+added region	Tb427v12_Chr6_3B_755709_756647	1	939	939	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr6_3B_777997_779151	1	1155	1155	reads count for gene_Tb427VSG-440, gene_Tb427VSG-462
+added region	Tb427v12_Chr6_3B_832933_834567	1	1635	1635	reads count for gene_Tb427VSG-317
+added region	Tb427v12_Chr6_3B_858037_858711	1	675	675	reads count for gene_Tb427VSG-579
+added region	Tb427v12_Chr6_3B_911101_911799	1	699	699	reads count for gene_Tb427VSG-383
+added region	Tb427v12_Chr6_3B_911833_912639	1	807	807	reads count for gene_Tb427VSG-383
+added region	Tb427v12_Chr6_3B_914281_915135	1	855	855	reads count for gene_Tb427VSG-534
+added region	Tb427v12_Chr6_3B_918613_920391	1	1779	1779	reads count for gene_Tb427VSG-471
+added region	Tb427v12_Chr6_3B_924812_925827	1	1016	1016	reads count for gene_Tb427VSG-2214
+added region	Tb427v12_Chr6_3B_931720_932394	1	675	675	reads count for gene_Tb427VSG-1614
+added region	Tb427v12_Chr6_3B_944887_946240	1	1354	1354	reads count for gene_Tb427VSG-459
+added region	Tb427v12_Chr6_3B_1014957_1016181	1	1225	1225	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr6_3B_1094915_1095854	1	940	940	reads count for gene_Tb427VSG-459
+added region	Tb427v12_Chr6_3B_1095972_1096646	1	675	675	reads count for gene_Tb427VSG-459
+added region	Tb427v12_Chr6_3B_1099237_1100343	1	1107	1107	reads count for gene_Tb427VSG-482
+added region	Tb427v12_Chr6_3B_1128048_1128722	1	675	675	reads count for gene_Tb427VSG-1914
+added region	Tb427v12_Chr6_core_A_105241_105927	1	687	687	reads count for gene-Tb427.BES15.6
+added region	Tb427v12_Chr6_core_B_87541_88239	1	699	699	reads count for gene-Tb427.BES15.6
+added region	Tb427v12_Chr7_5A_37053_38831	1	1779	1779	reads count for gene_Tb427VSG-1784
+added region	Tb427v12_Chr7_5A_113584_114258	1	675	675	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr7_5A_130429_131127	1	699	699	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr7_5A_153589_155283	1	1695	1695	reads count for gene_Tb427VSG-489
+added region	Tb427v12_Chr7_5A_198121_198795	1	675	675	reads count for gene_Tb427VSG-499
+added region	Tb427v12_Chr7_5A_199021_199695	1	675	675	reads count for gene_Tb427VSG-499
+added region	Tb427v12_Chr7_5A_209152_210838	1	1687	1687	reads count for gene_Tb427VSG-1914
+added region	Tb427v12_Chr7_5A_231603_232288	1	686	686	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_Chr7_5A_379674_381349	1	1676	1676	reads count for gene_Tb427VSG-1196
+added region	Tb427v12_Chr7_5A_397561_398499	1	939	939	reads count for gene_Tb427VSG-642
+added region	Tb427v12_Chr7_5A_418097_418925	1	829	829	reads count for gene_Tb427VSG-2088
+added region	Tb427v12_Chr7_5A_427441_428151	1	711	711	reads count for gene_Tb427VSG-558
+added region	Tb427v12_Chr7_5A_437281_437967	1	687	687	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr7_5A_449612_450748	1	1137	1137	reads count for gene_Tb427VSG-1641
+added region	Tb427v12_Chr7_5A_454881_456633	1	1753	1753	reads count for gene_Tb427VSG-1784
+added region	Tb427v12_Chr7_5A_465232_466500	1	1269	1269	reads count for gene_Tb427VSG-2261
+added region	Tb427v12_Chr7_5A_589969_590955	1	987	987	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr7_5A_626065_626955	1	891	891	reads count for gene_Tb427VSG-429
+added region	Tb427v12_Chr7_5A_627085_627759	1	675	675	reads count for gene_Tb427VSG-429
+added region	Tb427v12_Chr7_5A_663457_664131	1	675	675	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr7_5A_682549_684219	1	1671	1671	reads count for gene-Tb427.BES126.14
+added region	Tb427v12_Chr7_5A_684961_686427	1	1467	1467	reads count for gene_Tb427VSG-11
+added region	Tb427v12_Chr7_5A_775141_776643	1	1503	1503	reads count for gene_Tb427VSG-317
+added region	Tb427v12_Chr7_5A_788698_789416	1	719	719	reads count for gene_Tb427VSG-3255
+added region	Tb427v12_Chr7_5A_821101_821775	1	675	675	reads count for gene_Tb427VSG-13
+added region	Tb427v12_Chr7_core_A_1972741_1973547	1	807	807	reads count for gene-Tb427.BES15.4, gene-Tb427.BES28.5
+added region	Tb427v12_Chr7_core_A_2255449_2256123	1	675	675	reads count for gene-Tb427.BES28.8
+added region	Tb427v12_Chr7_core_B_875713_876387	1	675	675	reads count for gene-Tb427.BES10.2
+added region	Tb427v12_Chr7_core_B_1981165_1981899	1	735	735	reads count for gene-Tb427.BES28.5
+added region	Tb427v12_Chr7_core_B_2263129_2263935	1	807	807	reads count for gene-Tb427.BES40.8
+added region	Tb427v12_Chr8_3A_361_2475	1	2115	2115	reads count for gene-Tb427.BES134.4, gene-Tb427.BES15.4, gene-Tb427.BES65.3
+added region	Tb427v12_Chr8_3A_2785_3459	1	675	675	reads count for gene-Tb427.BES65.4
+added region	Tb427v12_Chr8_3A_4189_5307	1	1119	1119	reads count for gene-Tb427.BES10.4, gene-Tb427.BES65.8
+added region	Tb427v12_Chr8_3A_6745_9591	1	2847	2847	reads count for gene-Tb427.BES122.5, gene-Tb427.BES122.8, gene-Tb427.BES126.6, gene-Tb427.BES15.6, gene-Tb427.BES28.7, gene-Tb427.BES51.6, gene-Tb427.BES98.5
+added region	Tb427v12_Chr8_3A_10285_10959	1	675	675	reads count for gene-Tb427.BES98.5
+added region	Tb427v12_Chr8_3A_156949_158535	1	1587	1587	reads count for gene_Tb427VSG-484
+added region	Tb427v12_Chr8_3A_370181_370855	1	675	675	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr8_3A_394849_395607	1	759	759	reads count for gene_Tb427VSG-16
+added region	Tb427v12_Chr8_3A_435037_435963	1	927	927	reads count for gene_Tb427VSG-593
+added region	Tb427v12_Chr8_5A_15057_16479	1	1423	1423	reads count for gene_Tb427VSG-352
+added region	Tb427v12_Chr8_5A_17689_18411	1	723	723	reads count for gene_Tb427VSG-654
+added region	Tb427v12_Chr8_5A_18757_19431	1	675	675	reads count for gene_Tb427VSG-654
+added region	Tb427v12_Chr8_5A_102517_104307	1	1791	1791	reads count for gene_Tb427VSG-440, gene_Tb427VSG-462 | 1200 bases masked, held elsewhere
+added region	Tb427v12_Chr8_5A_130717_131463	1	747	747	reads count for gene_Tb427VSG-824
+added region	Tb427v12_Chr8_5A_133065_134861	1	1797	1797	reads count for gene_Tb427VSG-3386.2
+added region	Tb427v12_Chr8_5A_138853_139719	1	867	867	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr8_5A_182895_184659	1	1765	1765	reads count for gene_Tb427VSG-333
+added region	Tb427v12_Chr8_5A_245281_245955	1	675	675	reads count for gene-Tb427.BES126.5
+added region	Tb427v12_Chr8_5A_251845_252140	1	296	296	reads count for gene_Tb427VSG-566
+added region	Tb427v12_Chr8_5A_277273_278835	1	1563	1563	reads count for gene_Tb427VSG-21
+added region	Tb427v12_Chr8_5A_281557_282795	1	1239	1239	reads count for gene_Tb427VSG-586
+added region	Tb427v12_Chr8_5A_319513_320365	1	853	853	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr8_5A_320549_321223	1	675	675	reads count for gene_Tb427VSG-2069
+added region	Tb427v12_Chr8_5A_354946_355620	1	675	675	reads count for gene-Tb427.BES15.8
+added region	Tb427v12_Chr8_5A_367777_369351	1	1575	1575	reads count for gene_Tb427VSG-651
+added region	Tb427v12_Chr8_5A_408263_408992	1	730	730	reads count for gene_Tb427VSG-1914
+added region	Tb427v12_Chr8_5A_435073_436599	1	1527	1527	reads count for gene_Tb427VSG-333
+added region	Tb427v12_Chr8_5A_508286_509026	1	741	741	reads count for gene_Tb427VSG_Tb427_B000487300
+added region	Tb427v12_Chr8_5A_519818_520136	1	319	319	reads count for gene_Tb427VSG-606
+added region	Tb427v12_Chr8_5A_620101_621879	1	1779	1779	reads count for gene_Tb427VSG-517, gene_Tb427VSG-617
+added region	Tb427v12_Chr8_5A_660745_661419	1	675	675	reads count for gene_Tb427VSG-569
+added region	Tb427v12_Chr8_5A_692944_693650	1	707	707	reads count for gene_Tb427VSG-533
+added region	Tb427v12_Chr8_5B_34208_35408	1	1201	1201	reads count for gene_Tb427VSG-1600
+added region	Tb427v12_Chr8_5B_86917_87616	1	700	700	reads count for gene-Tb427.BES29.5
+added region	Tb427v12_Chr8_5B_103609_104331	1	723	723	reads count for gene-Tb427.BES15.8, gene-Tb427.BES40.16
+added region	Tb427v12_Chr8_5B_206941_207771	1	831	831	reads count for gene_Tb427VSG-652
+added region	Tb427v12_Chr8_5B_329305_329979	1	675	675	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr8_5B_330053_330727	1	675	675	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr8_5B_345829_346923	1	1095	1095	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr8_5B_369301_370923	1	1623	1623	reads count for gene_Tb427VSG-489
+added region	Tb427v12_Chr8_5B_377725_378831	1	1107	1107	reads count for gene_Tb427VSG-673
+added region	Tb427v12_Chr8_5B_420025_421791	1	1767	1767	reads count for gene_Tb427VSG-612
+added region	Tb427v12_Chr8_5B_500569_501663	1	1095	1095	reads count for gene_Tb427VSG-494
+added region	Tb427v12_Chr8_5B_517081_518871	1	1791	1791	reads count for gene_Tb427VSG-583
+added region	Tb427v12_Chr8_5B_700104_701770	1	1667	1667	reads count for gene_Tb427VSG-1336
+added region	Tb427v12_Chr8_5B_737569_738243	1	675	675	reads count for gene_Tb427VSG-689
+added region	Tb427v12_Chr8_5B_785530_787083	1	1554	1554	reads count for gene_Tb427VSG-1579, gene_Tb427VSG-566
+added region	Tb427v12_Chr8_5B_793549_794415	1	867	867	reads count for gene_Tb427VSG-14
+added region	Tb427v12_Chr8_core_A_983317_984099	1	783	783	reads count for gene-Tb427.BES134.1
+added region	Tb427v12_Chr8_core_A_987721_988419	1	699	699	reads count for gene-Tb427.BES134.1
+added region	Tb427v12_Chr8_core_A_992077_992859	1	783	783	reads count for gene-Tb427.BES134.1
+added region	Tb427v12_Chr8_core_B_1011793_1012635	1	843	843	reads count for gene-Tb427.BES134.1
+added region	Tb427v12_Chr8_core_B_1015285_1016091	1	807	807	reads count for gene-Tb427.BES134.1
+added region	Tb427v12_Chr8_core_B_1019593_1020483	1	891	891	reads count for gene-Tb427.BES134.1
+added region	Tb427v12_Chr9_3A_285505_286419	1	915	915	reads count for gene_Tb427VSG-614
+added region	Tb427v12_Chr9_3A_386722_388114	1	1393	1393	reads count for gene_Tb427VSG-21
+added region	Tb427v12_Chr9_3A_487813_488487	1	675	675	reads count for gene_Tb427VSG-546
+added region	Tb427v12_Chr9_3A_616053_616749	1	697	697	reads count for gene_Tb427VSG_Tb427_B000607100
+added region	Tb427v12_Chr9_3A_645181_645855	1	675	675	reads count for gene_Tb427VSG-13
+added region	Tb427v12_Chr9_3A_755720_756394	1	675	675	reads count for gene_Tb427VSG-415
+added region	Tb427v12_Chr9_3A_923557_925335	1	1779	1779	reads count for gene_Tb427VSG-594
+added region	Tb427v12_Chr9_3A_947077_947859	1	783	783	reads count for gene_Tb427VSG-389
+added region	Tb427v12_Chr9_3A_973153_973827	1	675	675	reads count for gene-Tb427.BES122.7
+added region	Tb427v12_Chr9_3A_982693_984315	1	1623	1623	reads count for gene_Tb427VSG-389
+added region	Tb427v12_Chr9_3A_1188493_1190278	1	1786	1786	reads count for gene_Tb427VSG-1641
+added region	Tb427v12_Chr9_3A_1248385_1249059	1	675	675	reads count for gene_Tb427VSG-397
+added region	Tb427v12_Chr9_3A_1326361_1328151	1	1791	1791	reads count for gene_Tb427VSG-387
+added region	Tb427v12_Chr9_3A_1381829_1382734	1	906	906	reads count for gene_Tb427VSG-2088
+added region	Tb427v12_Chr9_3A_1407250_1407935	1	686	686	reads count for gene_Tb427VSG-3685.1
+added region	Tb427v12_Chr9_3A_1423693_1424511	1	819	819	reads count for gene_Tb427VSG-534
+added region	Tb427v12_Chr9_3A_1424617_1425399	1	783	783	reads count for gene_Tb427VSG-534
+added region	Tb427v12_Chr9_3B_5619_7336	1	1718	1718	reads count for gene_Tb427VSG-632
+added region	Tb427v12_Chr9_3B_66769_67455	1	687	687	reads count for gene_Tb427VSG-593
+added region	Tb427v12_Chr9_3B_107353_108027	1	675	675	reads count for gene_Tb427VSG-401
+added region	Tb427v12_Chr9_3B_312913_313599	1	687	687	reads count for gene_Tb427VSG-448
+added region	Tb427v12_Chr9_3B_320497_321795	1	1299	1299	reads count for gene-Tb427.BES28.12, gene-Tb427.BES40.20
+added region	Tb427v12_Chr9_3B_431209_432969	1	1761	1761	reads count for gene_Tb427VSG-341
+added region	Tb427v12_Chr9_3B_461917_462867	1	951	951	reads count for gene_Tb427VSG-466
+added region	Tb427v12_Chr9_3B_474073_474771	1	699	699	reads count for gene_Tb427VSG-593
+added region	Tb427v12_Chr9_3B_505705_506415	1	711	711	reads count for gene_Tb427VSG-543
+added region	Tb427v12_Chr9_3B_506449_507123	1	675	675	reads count for gene_Tb427VSG-543
+added region	Tb427v12_Chr9_3B_523257_523953	1	697	697	reads count for gene_Tb427VSG-514
+added region	Tb427v12_Chr9_5A_19369_20043	1	675	675	reads count for gene_Tb427VSG-357
+added region	Tb427v12_Chr9_5A_20257_20979	1	723	723	reads count for gene_Tb427VSG-357
+added region	Tb427v12_Chr9_5A_141436_143177	1	1742	1742	reads count for gene_Tb427VSG-3622.1
+added region	Tb427v12_Chr9_5A_163405_165123	1	1719	1719	reads count for gene_Tb427VSG-440
+added region	Tb427v12_Chr9_5A_171793_173499	1	1707	1707	reads count for gene_Tb427VSG-489
+added region	Tb427v12_Chr9_5A_310813_311487	1	675	675	reads count for gene_Tb427VSG-21
+added region	Tb427v12_Chr9_5A_313381_314055	1	675	675	reads count for gene-Tb427.BES122.7
+added region	Tb427v12_Chr9_5B_22757_23508	1	752	752	reads count for gene_Tb427VSG-3255
+added region	Tb427v12_Chr9_5B_23714_24388	1	675	675	reads count for gene_Tb427VSG-2085
+added region	Tb427v12_Chr9_core_A_146305_148095	1	1791	1791	reads count for gene_Tb427VSG-14
+added region	Tb427v12_Chr9_core_B_146377_148167	1	1791	1791	reads count for gene_Tb427VSG-14
+added region	Tb427v12_Chr9_core_B_984937_985611	1	675	675	reads count for gene-Tb427.BES15.10
+added region	Tb427v12_Tb427VSG-2075_unitig_6613_7287	1	675	675	reads count for gene-Tb427.BES65.8
+added region	Tb427v12_Tb427VSG-775_unitig_1_639	1	639	639	reads count for gene-Tb427.BES29.1
+added region	Tb427v12_Tb427VSG-775_unitig_9392_9788	1	397	397	reads count for gene_Tb427VSG-621
+added region	Tb427v12_unitig_1845_1846_27817_29608	1	1792	1792	reads count for gene_Tb427VSG-750
+added region	Tb427v12_unitig_1889_4596_5336	1	741	741	reads count for gene_Tb427VSG-1196
+added region	Tb427v12_unitig_1927_24985_26390	1	1406	1406	reads count for gene_Tb427VSG-11
+added region	Tb427v12_unitig_1927_27493_28851	1	1359	1359	reads count for gene-Tb427.BES126.14
+added region	Tb427v12_unitig_2111_26398_28187	1	1790	1790	reads count for gene_Tb427VSG-750
+added region	Tb427v12_unitig_2119_7929_8603	1	675	675	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_unitig_2138_24181_25083	1	903	903	reads count for gene-Tb427.BES28.10, gene-Tb427.BES65.8
+added region	Tb427v12_unitig_2138_26701_28359	1	1659	1659	reads count for gene_Tb427VSG-6 | 1200 bases masked, held elsewhere
+added region	Tb427v12_unitig_2138_33217_33963	1	747	747	reads count for gene_Tb427VSG-1954
+added region	Tb427v12_unitig_2139_481_2175	1	1695	1695	reads count for gene_Tb427VSG-6
+added region	Tb427v12_unitig_2139_7033_7779	1	747	747	reads count for gene_Tb427VSG-1954
+added region	Tb427v12_unitig_2140_2185_2931	1	747	747	reads count for gene_Tb427VSG-1954
+added region	Tb427v12_unitig_2161_6169_6843	1	675	675	reads count for gene-Tb427.BES51.6
+added region	Tb427v12_unitig_2223_9722_10396	1	675	675	reads count for gene_Tb427VSG_Tb427_B000055000
+added region	Tb427v12_unitig_2337_15156_16391	1	1236	1236	reads count for gene_Tb427VSG-2261
+added region	Tb427v12_unitig_2474_10045_10719	1	675	675	reads count for gene-Tb427.BES51.6
+added region	Tb427v12_unitig_2512_8233_9651	1	1419	1419	reads count for gene-Tb427.BES15.10, gene-Tb427.BES28.12, gene-Tb427.BES40.20
+added region	Tb427v12_unitig_252_46855_48126	1	1272	1272	reads count for gene_Tb427VSG-459
+added region	Tb427v12_unitig_2568_8245_9663	1	1419	1419	reads count for gene-Tb427.BES15.10, gene-Tb427.BES28.12, gene-Tb427.BES40.20
+added region	Tb427v12_unitig_2702_121_975	1	855	855	reads count for gene-Tb427.BES40.20
+added region	Tb427v12_unitig_2963_4861_6099	1	1239	1239	reads count for gene-Tb427.BES28.12, gene-Tb427.BES28.13, gene-Tb427.BES40.20
+added region	Tb427v12_unitig_2963_12085_12783	1	699	699	reads count for gene-Tb427.BES28.10, gene-Tb427.BES40.5
+added region	Tb427v12_unitig_2969_4213_5367	1	1155	1155	reads count for gene-Tb427.BES28.12, gene-Tb427.BES28.13, gene-Tb427.BES40.20
+added region	Tb427v12_unitig_2969_11353_12051	1	699	699	reads count for gene-Tb427.BES28.10, gene-Tb427.BES40.5
+added region	Tb427v12_unitig_2977_1177_2727	1	1551	1551	reads count for gene-Tb427.BES15.10, gene-Tb427.BES28.12, gene-Tb427.BES28.13, gene-Tb427.BES40.20
+added region	Tb427v12_unitig_2996_6445_7299	1	855	855	reads count for gene-Tb427.BES40.20
+added region	Tb427v12_unitig_3005_3697_4371	1	675	675	reads count for gene-Tb427.BES28.10
+added region	Tb427v12_unitig_309_9241_10659	1	1419	1419	reads count for gene-Tb427.BES15.10, gene-Tb427.BES28.12, gene-Tb427.BES40.20
+added region	Tb427v12_unitig_348_6469_7167	1	699	699	reads count for gene-Tb427.BES28.10, gene-Tb427.BES40.5
+added region	Tb427v12_unitig_517_7417_8427	1	1011	1011	reads count for gene-Tb427.BES28.12, gene-Tb427.BES28.13, gene-Tb427.BES40.20
+added region	Tb427v12_unitig_520_23137_23835	1	699	699	reads count for gene-Tb427.BES28.10, gene-Tb427.BES40.5
+added region	Tb427v12_unitig_520_29941_30414	1	474	474	reads count for gene-Tb427.BES40.20
+region not added	Tb427v12_Chr7_core_B_2278393_2279067			675	lies inside Tb427v12_unitig_2161_6169_6843
+region not added	Tb427v12_unitig_2702_6973_7647			675	lies inside Tb427v12_unitig_348_6469_7167
+region not added	Tb427v12_unitig_2996_13309_13983			675	lies inside Tb427v12_unitig_348_6469_7167
+region not added	Tb427v12_unitig_517_14581_15255			675	lies inside Tb427v12_unitig_348_6469_7167
+region not added	Tb427v12_Chr1_3A_1963573_1964259			687	lies inside Tb427v12_Chr1_3A_1980481_1981167
+region not added	Tb427v12_Chr10_core_A_4020217_4021299			1083	lies inside Tb427v12_Chr10_core_B_4031773_4033371
+region not added	Tb427v12_unitig_1947_4081_5871			1791	lies inside Tb427v12_Chr6_3A_82549_84351
+base not filled	Tb427VSG-321	993	993	1	found ['C', 'G']
+filled base	Tb427VSG-359	1138	1138	1	N to A, from Tb427v12
+filled base	Tb427VSG-387	1139	1139	1	N to C, from Tb427v12
+filled base	Tb427VSG-398	897	897	1	N to C, from Tb427v12
+filled base	Tb427VSG-409	132	132	1	N to A, from Tb427v12
+filled base	Tb427VSG-524	242	242	1	N to C, from Tb427v12
+filled base	Tb427VSG-528	1032	1032	1	N to T, from Tb427v12
+base not filled	Tb427VSG-534	115	115	1	found []
+filled base	Tb427VSG-547	663	663	1	N to T, from Tb427v12
+filled base	Tb427VSG-594	31	31	1	N to A, from Tb427v12
+filled base	Tb427VSG-595	1111	1111	1	N to G, from Tb427v12
+gene left out of the annotation	Tb927_10_v5.1	2518365	2518754		Tb927.10.10250, masked
+gene left out of the annotation	Tb927_10_v5.1	2519684	2520109		Tb927.10.10260, masked
+gene left out of the annotation	Tb927_11_v5.1	4793157	4794629		Tb927.11.17720, masked
+gene left out of the annotation	Tb927_03_v5.1	105461	106990		Tb927.3.490, masked
+gene left out of the annotation	Tb927_04_v5.1	1521320	1522795		Tb927.4.5580, masked
+gene left out of the annotation	Tb927_06_v5.1	211009	211392		Tb927.6.450, masked
+gene left out of the annotation	Tb927_06_v5.1	218428	218799		Tb927.6.480, masked
+gene left out of the annotation	Tb927_06_v5.1	225837	226181		Tb927.6.510, masked
+gene left out of the annotation	Tb927_06_v5.1	227115	227504		Tb927.6.520, masked
+gene left out of the annotation	Tb927_06_v5.1	1451185	1452651		Tb927.6.5240, masked
+gene left out of the annotation	Tb927_09_v5.1	2622152	2623663		Tb927.9.16320, masked
+gene left out of the annotation	Tb927_09_v5.1	2663813	2665342		Tb927.9.16460, masked
+gene left out of the annotation	Tb927_09_v5.1	2671181	2672833		Tb927.9.16490, masked
+gene left out of the annotation	Tb927_09_v5.1	2717501	2719081		Tb927.9.16640, masked
+gene left out of the annotation	Tb927_09_v5.1	2835880	2837412		Tb927.9.17140, masked
+gene left out of the annotation	Tb927_09_v5.1	2913926	2915389		Tb927.9.17410, masked
+gene left out of the annotation	Tb927_09_v5.1	3028072	3029541		Tb927.9.17850, masked
+gene left out of the annotation	Tb927_09_v5.1	3080021	3081514		Tb927.9.18050, masked
+gene left out of the annotation	Tb927_09_v5.1	234605	236086		Tb927.9.900, masked
+counted part ends early	Tb427VSG_Tb427_B000055000	1	894	894	a dispersed repeat follows
+counted part ends early	Tb427VSG_Tb427_0110535600	1	996	996	end of the pseudogene in the annotation
+region not added	unitig_395_Tb427v12	20017	21435	1419	identical to BES129.6 in BES2: the two copies are counted as one gene
+VSG not added	Tb427_000006000			1200	697 bases are already in the BES11 sequence FM162577.1
+VSG not added	Tb427_B020043900			1200	invariant surface glycoprotein, not a VSG
+VSG not added	Tb427_A020015600			1200	invariant surface glycoprotein, not a VSG
+VSG not added	Tb427_A050018700			1200	invariant surface glycoprotein, not a VSG
+VSG not added	Tb427_A050019100			1200	invariant surface glycoprotein, not a VSG
+VSG not added	Tb427_A020015400			1200	invariant surface glycoprotein, not a VSG
+VSG not added	Tb427_B020043500			1200	invariant surface glycoprotein, not a VSG
+VSG not added	Tb427_A020015300			1200	invariant surface glycoprotein, not a VSG
+region not added	unitig_395_Tb427v12	12277	13695	1419	second copy of BES129.4 in BES2, more than 98% identical: counted as one gene
+region not added	unitig_395_Tb427v12	17341	18087	747	second copy of BES129.5 in BES2, more than 98% identical: counted as one gene
+region not added	unitig_395_Tb427v12	23113	26188	3076	second copy of BES129.7 in BES2, more than 98% identical: counted as one gene
+VSG not added	Tb427_000837400:pseudogene			1200	Tb427VSG-3126.1: the first 1,200 bases are repeats, no VSG protein
+VSG not added	Tb427_B000505800:pseudogene			1200	Tb427VSG-702: the first 1,200 bases hold only a weak VSG signal, at bases 881 to 1186
+VSG not added	Tb427_A000109000:pseudogene			1200	Tb427VSG_Tb427_A000109000: the first 1,200 bases hold no clear VSG protein

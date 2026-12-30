@@ -73,13 +73,14 @@ log. That case was not seen in the test.
 ### b) Get the image
 
 ```bash
-apptainer pull /path/to/rna_seq.sif docker://mtinti/rna_seq:latest
+apptainer pull /path/to/rna_seq.sif docker://mtinti/rna_seq:2026-12-27
 ```
 
-Not run in the test. The test used two images that were pulled from this address earlier.
+Not run in the test. The test used two images that were pulled earlier with the tag `latest`.
 Use `singularity` in place of `apptainer` where the cluster has that name.
 
-The address `latest` gives the tool versions of the day of the pull. Two images pulled seven
+The tag `2026-12-27` names one image, with samtools 1.25 and Snakemake 9.27.2. The tag `latest`
+gives the tool versions of the day of the pull. Two images pulled with it seven
 months apart held different versions of fastp, samtools and Snakemake, and only the later one
 held `gffread`, which the workflow needs for a GFF annotation. So keep one image file for a
 project, and record what it holds:
