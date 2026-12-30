@@ -108,15 +108,11 @@ featureCounts -t CDS -g gene_id -C -O -Q 10 -a tb927_plus_427_v1.0.gtf -o counts
 | VSGs of Lister 427 | 352 | 422,200 | 352 |
 | Procyclin genes of Lister 427 | 3 | 8,132 | 6 |
 | Marker genes that laboratories put into cells | 7 | 6,762 | 7 |
-| Competing regions of Lister 427 | 528 | 517,358 | none |
+| Competing regions of Lister 427. The point on BES14 under [Limits](#limits) shows what they are for. | 528 | 517,358 | none |
 
 **VSGs.** The genome contains the first 1,200 bases of each VSG. Three VSGs are shorter: VSG-2061 has 1,161 bases, VSG_Tb427_0110565600
 has 1,122 and VSG-1952.3 has 1,117. A VSG count is therefore the number of reads in the first part of the gene, not in the
 whole gene. For VSG_Tb427_B000055000 the pipeline counts the first 894 bases, and for VSG_Tb427_0110535600 the first 996.
-
-**Competing regions.** Some regions of the Lister 427 genome are nearly identical to an ESAG or a VSG. Without these regions, their
-reads would count for the wrong gene. The genome contains the regions, but the annotation does not. The reads align to
-their own region, and the pipeline does not count them.
 
 **Masked regions.** We replaced two groups of TREU927 sequences with the letter N, so that no read aligns there:
 
@@ -177,14 +173,14 @@ one site exchange reads.
     ESAG of BES8 has no place of its own in this genome. If it fits an ESAG of another expression site, it can count for that
     gene. We did not measure how often this happens.
   - **BES14** (FM162580.1) has 31,864 bases and 10 annotated genes. Tb427v12 has a longer BES14, with 77,774 bases. This genome
-    contains 10,098 bases of it that the record lacks, as six competing regions (`Tb427v12_BES14_...` in `changes.tsv`). In
+    contains 10,098 bases of it that the record lacks, as six of the 528 competing regions (`Tb427v12_BES14_...` in `changes.tsv`). In
     Tb427v12 these bases hold three genes: Tb427_000010000, which is similar to the ESAG4 genes of other sites, and
     Tb427_000010100 and Tb427_000010200, which are similar to the ESAG8 genes.
     **The six regions are in the genome to protect the counts of other genes, not to count these three genes.** Without the
     regions, a read of one of the three genes would align to the ESAG4 or ESAG8 of another expression site and count there.
     With the regions, the read aligns to its own place and counts for no gene. The annotation does not contain the three
     genes, so the pipeline does not count them. To count them, add them to the annotation and count again. The alignments
-    stay the same.
+    stay the same. The other competing regions work in the same way, for an ESAG or a VSG.
 - **The procyclin genes are very similar to each other.** Use the sum of all procyclin genes when you can.
 - **We did not test** counts for each strand, Nanopore reads, or Lister 427 sequences that Tb427v12 does not contain.
 
