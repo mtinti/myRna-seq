@@ -179,9 +179,12 @@ one site exchange reads.
   - **BES14** (FM162580.1) has 31,864 bases and 10 annotated genes. Tb427v12 has a longer BES14, with 77,774 bases. This genome
     contains 10,098 bases of it that the record lacks, as six competing regions (`Tb427v12_BES14_...` in `changes.tsv`). In
     Tb427v12 these bases hold three genes: Tb427_000010000, which is similar to the ESAG4 genes of other sites, and
-    Tb427_000010100 and Tb427_000010200, which are similar to the ESAG8 genes. Their reads align to the six regions and do not
-    count for an ESAG of another site. The annotation does not contain the three genes, so the pipeline does not count them
-    either. To count them, add them to the annotation and count again. The alignments stay the same.
+    Tb427_000010100 and Tb427_000010200, which are similar to the ESAG8 genes.
+    **The six regions are in the genome to protect the counts of other genes, not to count these three genes.** Without the
+    regions, a read of one of the three genes would align to the ESAG4 or ESAG8 of another expression site and count there.
+    With the regions, the read aligns to its own place and counts for no gene. The annotation does not contain the three
+    genes, so the pipeline does not count them. To count them, add them to the annotation and count again. The alignments
+    stay the same.
 - **The procyclin genes are very similar to each other.** Use the sum of all procyclin genes when you can.
 - **We did not test** counts for each strand, Nanopore reads, or Lister 427 sequences that Tb427v12 does not contain.
 
