@@ -318,7 +318,9 @@ folder and says so in its log.
 
 Optional settings, among others: `WORK_ROOT` (section 9), `THREADS` (section 8),
 `EXPECTED_FEATURES` (the number of rows that each count table must have), `KEEP_FAILED=1`
-(keep the job folder of a failed task). The top of the script lists all of them.
+(keep the job folder of a failed task), `SRA_SPACE_CHECK=0` (start a task without the
+estimate of the space for its runs from the Sequence Read Archive, section 9). The top of
+the script lists all of them.
 
 ### b) Submit
 
@@ -338,7 +340,8 @@ Note the job id that `sbatch` prints for each array. Section 7 needs it.
 
 What limits the number of tasks at the same time:
 
-- the space in the work root, about seven times the FASTQ size of every running task;
+- the space in the work root, about seven times the FASTQ size of every running task. A
+  sample that the workflow downloads from the Sequence Read Archive needs more (section 9);
 - the limits of your QoS on running jobs and CPUs;
 - the other users. Tasks that ask for fewer CPUs fit into free cores more often.
 
@@ -380,6 +383,11 @@ sbatch --array=1-50%10 submit_snakemake_slurm_array.sh
 - A line with an `ftp://` link or with the source `sra_paired` is left to the download
   rules of the workflow. An `ftp://` link needs FTP access from the compute node. These
   rules were not run on a cluster in the test of these instructions.
+- A line with the source `sra_paired` names a run of the Sequence Read Archive (SRA) in
+  `file_path_1`: `SRR`, `ERR` or `DRR`, then digits. The task has no FASTQ file to measure
+  for it. So it asks the SRA for the size of the run before the workflow starts, and its
+  check of the free space counts an estimate (section 9). The compute node must reach the
+  SRA for this question, as for the download itself.
 
 ## 7) Watch, find failures, run again
 
@@ -448,7 +456,9 @@ failed run, because the job folder is removed.
 | `state=DOWNLOAD_FAILED` | No file with the md5 of the sheet after all attempts | Check link and md5, run the task again |
 | `The job received a signal, <n> s before its time limit.` with `n` between 120 and 180 | The task reached its time limit. The script asks Slurm for the signal 120 seconds before the limit, and Slurm may send it up to 60 seconds earlier. Slurm shows the task as `FAILED` with exit code `143:0`, not as `TIMEOUT` | Run it again with a longer `--time`, or with more threads |
 | The same line with a larger `n` | Someone cancelled the task | Run it again |
-| `not enough free space in <folder>` | The work root has less than seven times the FASTQ size free | Set `WORK_ROOT` to a folder on the shared file system |
+| `not enough free space in <folder>` | The work root has less free space than the task asks for: seven times the FASTQ size, the estimate for its runs from the SRA, and 5 GB. The line with `needed_gb` above the message gives the numbers | Set `WORK_ROOT` to a folder on the shared file system |
+| `cannot estimate the space for the run <accession>` | The SRA gave no usable answer about the size of the run. The message gives the reason: no answer in time, an accession that the SRA does not know, or an answer that the script cannot read | Check the accession, and that the node reaches the SRA, then run the task again. `SRA_SPACE_CHECK=0` starts the task without the estimate (section 9) |
+| `needs a run accession of the SRA in file_path_1` | The line has the source `sra_paired`, and `file_path_1` holds something else than `SRR`, `ERR` or `DRR` with digits | Correct the line of the sheet |
 | `not found inside the container` (one job) | The container does not see an input | Add the folder to `BIND`, spelled as in the sheet |
 | `LockException` (one job) | An earlier job was killed and left its lock in the workflow folder | Check that no other job runs in this folder, then submit once with `UNLOCK=1` |
 | No log at all (not seen in the test) | The folder of `--output` does not exist, and your Slurm does not create it | `mkdir -p logs/slurm` |
@@ -563,6 +573,65 @@ jobs behind it with `scontrol update JobId=<job id> Nice=20`.
   of its sample. That includes the FASTQ files twice, as downloaded and as the workflow
   copies them. The array script asks for seven times the FASTQ size plus 5 GB of free space
   and stops a task that finds less.
+- **Space for a run from the Sequence Read Archive (SRA).** A sample with the source
+  `sra_paired` has no FASTQ file when its task starts. The workflow unpacks the run into two
+  FASTQ files with `fasterq-dump`, writes both once more with short read names, and
+  compresses the second pair. The job folder is largest while both unpacked pairs exist. So
+  the array script estimates the unpacked size before the workflow starts. It asks the SRA
+  for the numbers of spots and bases of the run, with `vdb-dump` of the image. A spot is one
+  sequenced fragment with all its reads, for paired reads one pair. The estimate is two
+  bytes per base, for the base and its quality, and 300 bytes per spot, for the name lines
+  of both reads. The script asks for three times this estimate, on top of seven times the
+  size of the FASTQ files that exist and of the 5 GB. The log gives the numbers:
+
+  ```
+  SAMPLE_09: the SRA reports 1107090 spots and 332127000 bases for the run SRR2589044. Estimated from these numbers, not measured: unpacked FASTQ files of 950 MB, and 2850 MB of space for this sample.
+  fastq_gb=0 sra_estimate_gb=2 needed_gb=7 free_gb=394
+  ```
+
+  `fastq_gb` counts the FASTQ files that exist when the task starts. `sra_estimate_gb` is
+  the estimate for the runs that the workflow downloads. `needed_gb` holds both and the 5 GB.
+
+  The two numbers of the estimate come from three public runs. They went through the
+  download, the new read names and the compression in the image, on a workstation, while a
+  program recorded the size of the work folder five times per second:
+
+  | Run | Bases per spot | Read names in the SRA | Unpacked FASTQ | Bytes per spot besides the bases | Largest temporary files of `fasterq-dump` | Both unpacked pairs together | Zipped FASTQ |
+  |---|---|---|---|---|---|---|---|
+  | SRR2589044 | 2 x 150 | kept, about 41 characters | 944 MB | 294 | 0.99 x unpacked | 1.88 x unpacked | 0.28 x unpacked |
+  | SRR1972739 | 2 x 101 | removed | 401 MB | 151 | 1.00 x unpacked | 1.93 x unpacked | 0.28 x unpacked |
+  | SRR390728 | 2 x 36 | removed | 2018 MB | 151 | 1.17 x unpacked | 1.87 x unpacked | 0.18 x unpacked |
+
+  In all three runs the work folder was largest while the workflow wrote the read names
+  anew, when both unpacked pairs existed. The recorded sizes at that step were 1.88, 1.82
+  and 1.87 times the unpacked size. In the second run the step took one second, and the
+  recording missed its end. The first run also went through the rest of the workflow. After
+  the compression its work folder held at most 3.8 times the zipped FASTQ size, which is
+  1.05 times the unpacked size. Three times the estimate was 1.6, 2.0 and 2.4 times the size
+  of both unpacked pairs of the three runs.
+
+  What the estimate depends on:
+
+  - The read length changes nothing in the two bytes per base. It changes the share of the
+    name lines: the shorter the reads, the more of the unpacked size are name lines.
+  - The bytes per spot depend on the read names. The script assumes 300, the value of a run
+    that kept names of 41 characters. For a run without the original names the estimate is
+    too large: 1.3 times the unpacked size for 2 x 101 bases, and 1.5 times for 2 x 36 bases.
+    A run with longer names has more than 300 bytes per spot. The factor of three then
+    still leaves a margin, a smaller one.
+  - The size of the archive file is no basis. The unpacked files were 4.6, 4.7 and 10.8
+    times as large as the archive file of the three runs.
+
+  These are three small runs. No run of the size of a usual experiment was measured, and no
+  task with a sample from the SRA ran on a cluster with this check.
+
+  **When the SRA gives no usable answer,** the task stops before the workflow starts, and
+  its log gives the reason. The script asks three times and waits at most 60 seconds for
+  each answer (`SRA_QUERY_TRIES`, `SRA_QUERY_SECONDS`). A node that does not reach the SRA
+  for this question does not reach it for the download either. `SRA_SPACE_CHECK=0` turns the
+  question off: the task starts, its check of the free space leaves the run out, and its log
+  holds a warning and `sra_estimate_gb=not_checked`. Use it only when you know that the work
+  root has the space.
 - **Node-local scratch** is the default work root. It keeps the load off the shared file
   system. It is also shared with every other job on the node, and it can be small. In one
   run four tasks stopped because the disk of their node was nearly full. Tasks of the run
@@ -695,7 +764,10 @@ files, a wrong md5, a missing file, a line without md5, and one slot in the down
 The download function is reduced from the one of the two runs of section 8, where it
 fetched files over HTTPS from the archive. The script here did not download from an archive.
 `scontrol update ... Nice=20` was accepted for a waiting job. Its effect on the start order
-was not tested.
+was not tested. The estimate for a run from the Sequence Read Archive was tested in the
+image on a workstation, with a stand-in for `apptainer`: the array script asked the archive
+about two public runs and about an accession that does not exist. Section 9 gives the
+measurements behind the estimate.
 
 Not run: `git clone`, `apptainer pull`, the `ftp://` and `sra_paired` sources inside a job,
 `scontrol update ... Dependency=`, and the commands of the Sequence Read Archive route. No

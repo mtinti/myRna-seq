@@ -55,7 +55,8 @@ WORKFLOW_DIR=${WORKFLOW_DIR:-$BASE}
 # The container image with snakemake and every tool of the workflow on its PATH.
 IMAGE=${IMAGE:-/path/to/rna_seq.sif}
 # Where a task makes its folder: node-local scratch, or a folder on the shared file
-# system. A task needs about seven times the size of its compressed FASTQ files.
+# system. A task needs about seven times the size of its compressed FASTQ files. For a
+# sample that the workflow downloads from the Sequence Read Archive, see SRA_SPACE_CHECK.
 WORK_ROOT=${WORK_ROOT:-${TMPDIR:-/tmp}}
 # The configuration file. The script overrides the paths, the sample selection and the
 # thread counts, and takes every other setting from this file.
@@ -90,6 +91,15 @@ STEP_LOG_DIR=${STEP_LOG_DIR:-logs/steps}
 # 1: keep the folder of a failed task for inspection. Use it with WORK_ROOT on the shared
 # file system, and remove the folder by hand.
 KEEP_FAILED=${KEEP_FAILED:-0}
+# A sample with the source sra_paired has no FASTQ file when the task starts: the workflow
+# downloads its run from the Sequence Read Archive (SRA). 1: before the workflow starts, ask
+# the SRA for the numbers of spots and bases of the run, estimate the space from them, and
+# stop the task when the SRA gives no usable answer. 0: do not ask. The check of the free
+# space then leaves these samples out, and the log says so.
+SRA_SPACE_CHECK=${SRA_SPACE_CHECK:-1}
+# The seconds that one question to the SRA may take, and the number of attempts.
+SRA_QUERY_SECONDS=${SRA_QUERY_SECONDS:-60}
+SRA_QUERY_TRIES=${SRA_QUERY_TRIES:-3}
 # ----------------------------------------------------------------------------------------
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
@@ -221,6 +231,9 @@ GTF_FILE=$(realpath "$(absolute "$GTF_FILE")")
 [[ -s "$REFERENCE_FASTA" && "$REFERENCE_FASTA" == *.fa ]] || fail "REFERENCE_FASTA must be an existing file with a name ending in .fa: $REFERENCE_FASTA"
 [[ -s "$GTF_FILE" ]] || fail "the annotation $GTF_FILE does not exist: set GTF_FILE"
 [[ "$THREADS" =~ ^[1-9][0-9]*$ ]] || fail "THREADS must be a number above 0, not '$THREADS'"
+[[ "$SRA_SPACE_CHECK" == 0 || "$SRA_SPACE_CHECK" == 1 ]] || fail "SRA_SPACE_CHECK must be 0 or 1, not '$SRA_SPACE_CHECK'"
+[[ "$SRA_QUERY_SECONDS" =~ ^[1-9][0-9]*$ ]] || fail "SRA_QUERY_SECONDS must be a number above 0, not '$SRA_QUERY_SECONDS'"
+[[ "$SRA_QUERY_TRIES" =~ ^[1-9][0-9]*$ ]] || fail "SRA_QUERY_TRIES must be a number above 0, not '$SRA_QUERY_TRIES'"
 [[ -d "$WORK_ROOT" && -w "$WORK_ROOT" ]] || fail "the work root $WORK_ROOT is not a writable folder on $(hostname)"
 CONTAINER_TOOL=$(command -v apptainer || command -v singularity) || fail "no apptainer or singularity on $(hostname)"
 
@@ -242,6 +255,7 @@ echo "job folder=$JOBDIR free_gb=$(( $(df -Pk "$WORK_ROOT" | awk 'NR==2 {print $
 
 STATE=FAILED
 WORKFLOW_PID=""
+QUERY_PID=""
 # Copies the logs that Snakemake and its rules wrote into the job folder.
 save_step_logs() {
     local target=$STEP_LOG_DIR/${NAME}_${RUN_ID} folder
@@ -270,6 +284,8 @@ finish() {
         for _second in 1 2 3 4 5; do kill -0 "$WORKFLOW_PID" 2>/dev/null || break; sleep 1; done
         kill -KILL "$WORKFLOW_PID" 2>/dev/null || true
     fi
+    # A question to the SRA that still runs. Its time limit forwards the signal.
+    if [[ -n "$QUERY_PID" ]]; then kill "$QUERY_PID" 2>/dev/null || true; fi
     [[ "$DOWNLOAD" == 1 ]] && { gate_release || true; }
     [[ "$STATE" != COMPLETED && -d "$JOBDIR" ]] && { save_step_logs 2>/dev/null || true; }
     # Remove the job folder only when the path is the one this task made.
@@ -419,6 +435,82 @@ else
     echo "bowtie2 index: the workflow builds it in this task, because $index_problem"
 fi
 
+# Asks the SRA for the numbers of spots and bases of one run:
+#   sra_counts <accession>
+# A spot is one sequenced fragment with all its reads, for paired reads one pair. vdb-dump
+# of the image reads both numbers from the run in one call, so they belong together. The
+# function sets sra_spots and sra_bases, or it sets sra_problem to the reason why there is
+# no usable answer. An exit code of 0 proves nothing: the answer must be one line with two
+# numbers. The call runs in the background, so that a signal ends the wait at once.
+sra_counts() {
+    local accession=$1 status=0 lines=() message=""
+    sra_spots="" sra_bases="" sra_problem=""
+    timeout -k 10 "$SRA_QUERY_SECONDS" "$CONTAINER_TOOL" exec --cleanenv \
+        --home "$JOBDIR/home" --bind "$JOBDIR" --pwd "$JOBDIR" \
+        --env "TMPDIR=$JOBDIR/tmp" --env "LC_ALL=C.UTF-8" \
+        "$IMAGE" \
+        vdb-dump "$accession" -R 1 -C SPOT_COUNT,BASE_COUNT -f csv \
+        > sra_answer.txt 2> sra_errors.txt < /dev/null &
+    QUERY_PID=$!
+    wait "$QUERY_PID" || status=$?
+    QUERY_PID=""
+    # Read at most 1000 bytes: a wrong answer can be long. A null byte becomes a question
+    # mark, so that it cannot hide what follows it.
+    mapfile -t lines < <(head -c 1000 sra_answer.txt 2>/dev/null | tr '\0' '?')
+    message=$(head -c 300 sra_errors.txt 2>/dev/null | tr '\n\0' ' ?') || true
+    if (( status == 124 )); then
+        sra_problem="the SRA did not answer within $SRA_QUERY_SECONDS seconds"
+    elif (( status != 0 )); then
+        sra_problem="vdb-dump ended with exit code $status and this message: $message"
+    elif (( ${#lines[@]} == 0 )); then
+        sra_problem="vdb-dump printed no numbers, and this message: $message"
+    elif (( ${#lines[@]} != 1 )) || [[ ! "${lines[0]}" =~ ^(0|[1-9][0-9]{0,14}),(0|[1-9][0-9]{0,14})$ ]]; then
+        sra_problem="vdb-dump did not print one line with the two numbers. Its answer starts with: ${lines[0]:0:100}"
+    elif (( BASH_REMATCH[1] == 0 || BASH_REMATCH[2] == 0 )); then
+        sra_problem="the SRA reports ${BASH_REMATCH[1]} spots and ${BASH_REMATCH[2]} bases for this run"
+    else
+        sra_spots=${BASH_REMATCH[1]} sra_bases=${BASH_REMATCH[2]}
+    fi
+}
+
+# Adds the space that one sample from the SRA needs to SRA_KB:
+#   add_sra_sample <sample> <accession>
+# The workflow unpacks the run into two FASTQ files, writes them once more with short read
+# names, and compresses the second pair. Only then do the FASTQ files exist that the factor
+# of seven below is made for, so the largest need of such a sample comes first. The
+# unpacked files hold two bytes per base, the base and its quality, and four lines per read
+# with two name lines. SRA_BYTES_PER_SPOT is the allowance for these lines of both reads
+# of a spot: a measured run that kept its original read names had 294 bytes, and runs
+# without them had 151. SRA_SPACE_FACTOR is the need as a multiple of the unpacked size.
+# The two unpacked pairs together had 1.87 to 1.93 times that size in three small runs. The
+# rest up to three is the margin for runs that were not measured.
+# CLUSTER_SLURM_INSTRUCTIONS.md, section 9, gives the measurements.
+SRA_BYTES_PER_SPOT=300
+SRA_SPACE_FACTOR=3
+SRA_KB=0 SRA_SAMPLES=0 SRA_LEFT_OUT=0
+add_sra_sample() {
+    local sample=$1 accession=$2 try unpacked_kb
+    SRA_SAMPLES=$(( SRA_SAMPLES + 1 ))
+    # Only a run accession may reach vdb-dump here and the commands of the download rule
+    # later. Anything else in the sheet could act there as an option or as a command.
+    [[ "$accession" =~ ^[SED]RR[0-9]{1,15}$ ]] || fail "$sample: the source sra_paired needs a run accession of the SRA in file_path_1: SRR, ERR or DRR, then digits. The sheet has '$accession'"
+    if [[ "$SRA_SPACE_CHECK" == 0 ]]; then
+        SRA_LEFT_OUT=$(( SRA_LEFT_OUT + 1 ))
+        echo "WARNING: $sample: SRA_SPACE_CHECK=0, so the check of the free space leaves out the run $accession."
+        return 0
+    fi
+    for (( try = 1; try <= SRA_QUERY_TRIES; try++ )); do
+        sra_counts "$accession"
+        if [[ -z "$sra_problem" ]]; then break; fi
+        echo "$sample: attempt $try of $SRA_QUERY_TRIES to ask the SRA about the run $accession gave no usable answer: $sra_problem"
+        if (( try < SRA_QUERY_TRIES )); then sleep 5; fi
+    done
+    [[ -z "$sra_problem" ]] || fail "$sample: cannot estimate the space for the run $accession, because $sra_problem. Check the accession, and that $(hostname) reaches the SRA, then submit the task again. To run the task without this estimate, set SRA_SPACE_CHECK=0"
+    unpacked_kb=$(( (2 * sra_bases + SRA_BYTES_PER_SPOT * sra_spots) / 1024 ))
+    SRA_KB=$(( SRA_KB + unpacked_kb * SRA_SPACE_FACTOR ))
+    echo "$sample: the SRA reports $sra_spots spots and $sra_bases bases for the run $accession. Estimated from these numbers, not measured: unpacked FASTQ files of $(( unpacked_kb / 1024 )) MB, and $(( unpacked_kb * SRA_SPACE_FACTOR / 1024 )) MB of space for this sample."
+}
+
 # The sample sheet of this task: the lines of its samples, with every local path made
 # absolute and, with DOWNLOAD=1, every link replaced by the downloaded file.
 FASTQ_KB=0
@@ -429,6 +521,7 @@ echo "$header" > samples.csv
 for row in "${rows[@]}"; do
     IFS=, read -r -a field <<<"$row"
     sample=${field[$c_name]}
+    if [[ "${field[$c_source]:-}" == sra_paired ]]; then add_sra_sample "$sample" "${field[$c_path1]:-}"; fi
     downloaded=0
     for which in 1 2; do
         c_path=$c_path1 c_md5=$c_md5_1
@@ -469,11 +562,21 @@ done
 
 # The job folder holds the workflow's copy of the FASTQ files, the trimmed FASTQ files,
 # three BAM files and the sort buffers. Seven times the FASTQ size plus a margin covered
-# that in the runs this script comes from.
-NEED_KB=$(( FASTQ_KB * 7 + 5 * 1024 * 1024 ))
+# that in the runs this script comes from. A sample from the SRA has no FASTQ file yet. Its
+# share is the estimate in SRA_KB.
+NEED_KB=$(( FASTQ_KB * 7 + SRA_KB + 5 * 1024 * 1024 ))
 avail_kb=$(df -Pk "$WORK_ROOT" | awk 'NR==2 {print $4}')
-echo "fastq_gb=$(( FASTQ_KB / 1024 / 1024 )) needed_gb=$(( NEED_KB / 1024 / 1024 )) free_gb=$(( avail_kb / 1024 / 1024 ))"
-(( avail_kb > NEED_KB )) || fail "not enough free space in $WORK_ROOT on $(hostname)"
+if (( SRA_SAMPLES == 0 )); then
+    echo "fastq_gb=$(( FASTQ_KB / 1024 / 1024 )) needed_gb=$(( NEED_KB / 1024 / 1024 )) free_gb=$(( avail_kb / 1024 / 1024 ))"
+    (( avail_kb > NEED_KB )) || fail "not enough free space in $WORK_ROOT on $(hostname)"
+else
+    # fastq_gb counts the files that exist. sra_estimate_gb is the estimate for the runs
+    # that the workflow downloads, and needed_gb holds both.
+    sra_estimate=$(( SRA_KB / 1024 / 1024 ))
+    if (( SRA_LEFT_OUT > 0 )); then sra_estimate=not_checked; fi
+    echo "fastq_gb=$(( FASTQ_KB / 1024 / 1024 )) sra_estimate_gb=$sra_estimate needed_gb=$(( NEED_KB / 1024 / 1024 )) free_gb=$(( avail_kb / 1024 / 1024 ))"
+    (( avail_kb > NEED_KB )) || fail "not enough free space in $WORK_ROOT on $(hostname). The task needs about $(( NEED_KB / 1024 / 1024 )) GB. Of these, $(( SRA_KB / 1024 / 1024 )) GB are the estimate for its runs from the SRA"
+fi
 
 start_workflow results processing samples.csv --latency-wait 60
 wait_for_workflow
