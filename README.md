@@ -6,7 +6,7 @@
 
 A comprehensive RNA-seq analysis pipeline built with Snakemake that supports multiple data types including paired-end, single-end, and nanopore sequencing data.
 
-This workflow powered the [Meta-Analysis of VSG Expression](https://vsgs-web-server.pages.dev/) reanalyzing 454 RNA-seq runs (168 single-end, 280 paired-end, and 6 nanopore datasets) from 31 publications, spanning 35 experimental factors across 78 experiments.
+This workflow powers the [Meta-Analysis of VSG Expression](https://vsgs-web-server.pages.dev/) in *Trypanosoma brucei*. The study reanalyzes 385 RNA-seq runs (66 single-end, 313 paired-end and 6 Nanopore) from 33 publications, covering 56 experimental factors in 79 comparisons. The folder `studies/vsg_meta_analysis/` lists the runs and the comparisons, and the web site hosts the tables and figures.
 
 ## Features
 
@@ -191,8 +191,11 @@ instructions in:
 
 ```bash
 # briefly
-singularity pull rna_seq.sif docker://mtinti/rna_seq:latest
+singularity pull rna_seq.sif docker://mtinti/rna_seq:2026-12-27
 ```
+
+The tag `2026-12-27` names one image, with samtools 1.25 and Snakemake 9.27.2. The tag `latest` moves
+to each new image, so it does not keep the tools of a project the same.
 
 ## Testing the Pipeline
 
