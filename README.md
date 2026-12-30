@@ -51,7 +51,7 @@ Results & Cleanup
 ```
 
 ### Data Type Processing:
-- **Paired/Single/Nanopore**: Full pipeline with bowtie2
+- **Paired/Single**: Full pipeline with bowtie2
 - **Nanopore**: Direct minimap2 alignment, skips QC/duplicate steps
 
 ## Supported Data Types
