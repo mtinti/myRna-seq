@@ -4,9 +4,11 @@
 
 
 
+> **This pipeline is no longer developed, and this repository is archived.** Its successor is [nf-tryprnaseq](https://github.com/mtinti/nf-tryprnaseq) (DOI [10.5281/zenodo.25864158](https://doi.org/10.5281/zenodo.25864158)). It gives the same counts for the 385 runs of the VSG meta-analysis, and it holds the reference genome and the study files. Release v1.0 of myRna-seq stays available here and on Zenodo.
+
 A comprehensive RNA-seq analysis pipeline built with Snakemake that supports multiple data types including paired-end, single-end, and nanopore sequencing data.
 
-This workflow powers the [Meta-Analysis of VSG Expression](https://vsgs-web-server.pages.dev/) in *Trypanosoma brucei*. The study reanalyzes 385 RNA-seq runs (66 single-end, 313 paired-end and 6 Nanopore) from 33 publications, covering 56 experimental factors in 79 comparisons. The folder `studies/vsg_meta_analysis/` lists the runs and the comparisons, and the web site hosts the tables and figures.
+This workflow made the first counts of the [Meta-Analysis of VSG Expression](https://vsgs-web-server.pages.dev/) in *Trypanosoma brucei*. The web site now names nf-tryprnaseq, which gives the same counts. The study reanalyzes 385 RNA-seq runs (66 single-end, 313 paired-end and 6 Nanopore) from 33 publications, covering 56 experimental factors in 79 comparisons. The folder `studies/vsg_meta_analysis/` lists the runs and the comparisons, and the web site hosts the tables and figures.
 
 ## Features
 
